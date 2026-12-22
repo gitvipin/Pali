@@ -19,21 +19,26 @@ pip install pali
 
 If you prefer to install from source or want the latest development version:
 
+Building or installing from a checkout or source distribution requires Python
+3.9+ for the build tooling. This is not a new Pali runtime minimum. Installing a
+compatible prebuilt wheel does not run the build backend; the distributed
+wheel is tagged `py3-none-any` and is not installable on Python 2.
+
 ### Using git
 
 ```bash
 git clone https://github.com/gitvipin/pali.git
 cd pali
-python setup.py install
+python -m pip install .
 ```
 
-### Using setup.py directly
+### Using a source archive
 
 ```bash
 wget https://github.com/gitvipin/pali/archive/master.zip
 unzip master.zip
 cd pali-master
-python setup.py install
+python -m pip install .
 ```
 
 ## Verify Installation
@@ -58,7 +63,7 @@ Once installed, check out:
 
 ### ImportError: No module named pali
 
-Make sure Pali is installed by running `pip install pali` or `python setup.py install` from the source directory.
+Make sure Pali is installed by running `pip install pali` or `python -m pip install .` from the source directory.
 
 ### Python version issues
 
@@ -70,20 +75,8 @@ python --version
 
 ### Can't install from source
 
-Make sure you have the required build tools:
-
-**On Ubuntu/Debian:**
-```bash
-sudo apt-get install python-dev python-setuptools
-```
-
-**On macOS:**
-```bash
-brew install python
-```
-
-**On Windows:**
-Download Python from [python.org](https://www.python.org/downloads/) and run the installer.
+Use Python 3.9+ and a pip version that supports isolated builds from
+`pyproject.toml`. Pip installs the build backend in an isolated environment.
 
 ## Getting Help
 

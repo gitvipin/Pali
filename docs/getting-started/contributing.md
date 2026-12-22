@@ -82,6 +82,17 @@ python -m pytest tests/core/test_worker.py
 python -m pytest tests/ -v
 ```
 
+## Building Distributions
+
+With Python 3.9+ and an activated virtual environment, run:
+
+```bash
+python -m pip install build
+python -m build
+```
+
+This writes the source distribution and a wheel built from it to `dist/`.
+
 ## Getting Help
 
 - Check existing [issues](https://github.com/gitvipin/pali/issues) to see if your idea is already discussed

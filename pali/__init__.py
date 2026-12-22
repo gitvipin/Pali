@@ -1,7 +1,8 @@
 import sys
 
+from pali._version import __version__
+
 name = "pali"
-__version__ = '1.1.0'
 
 # Import directly from moved module files (avoid circular imports)
 from pali.task.task import Task
