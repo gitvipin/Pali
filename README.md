@@ -1,5 +1,5 @@
 [![Downloads](https://pepy.tech/badge/pali)](https://pepy.tech/project/pali)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License](https://img.shields.io/badge/license-BSD--2--Clause-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-2.7%2B%2C%203.4%2B-blue.svg)](#requirements)
 
 # Pali
@@ -155,7 +155,7 @@ See the [Contributing Guide](docs/getting-started/contributing.md) for details.
 
 ## License
 
-Pali is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+Pali is licensed under the BSD 2-Clause License (BSD-2-Clause). See [LICENSE](LICENSE) for details.
 
 ## Changelog
 
