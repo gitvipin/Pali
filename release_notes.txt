@@ -1,6 +1,25 @@
+Release 1.2.0 (planned; not yet released)
+--------
+Final 1.x release preparation: setuptools/pyproject.toml packaging,
+MIT license metadata, a unified local regression runner, Ubuntu CI,
+explicit local publishing commands, and corrected usage documentation.
+The version in pali/_version.py remains 1.1.0 until the release is cut.
+
+Packaging compatibility (final 1.x)
+- Building or installing from a checkout or source distribution now requires
+  Python 3.9+ for the setuptools build tooling. Installing a compatible
+  prebuilt wheel does not invoke that tooling. The wheel remains py3-none-any.
+- The Ubuntu CI matrix targets CPython 3.9 through 3.14. Local release-
+  infrastructure regression runs passed on all six versions on Linux
+  (two skips per run). This is not a formal runtime support policy.
+- Historical Python 2.7+ and Python 3.4+ claims were not revalidated on
+  Python 2 or Python 3.4–3.8.
+- Legacy compatibility code remains unchanged. Formal runtime retirement and
+  an explicit runtime Python minimum are deferred to 2.0.0.
+
 Release 1.1.0
 --------
-Package structure and import improvements (100% backward compatible)
+Package structure and import improvements
 
 Added
 - Top-level package imports: `from pali import ThreadPool, Task, Pipeline, ConfigManager, ...`
@@ -10,7 +29,7 @@ Added
 - Docs example tests wired into `tests.sh`
 
 Changed
-- Reorganized internal modules into subpackages while preserving all existing import paths via `sys.modules` aliasing
+- Reorganized internal modules into subpackages with `sys.modules` aliases for many legacy imports
 - Updated PyPI short description to "Python Applications Lightweight Initiator"
 - Improved README onboarding with micro examples and clearer documentation navigation
 - Refined Quick Start and documentation index structure
@@ -19,14 +38,5 @@ Fixed
 - No functional bug fixes in this release
 
 Notes for upgraders
-- No code changes required; existing imports such as `from pali.worker import ThreadPool` continue to work
+- Existing imports such as `from pali.worker import ThreadPool` continue to work
 - New code may optionally use shorter imports: `from pali import ThreadPool, Task`
-
-Packaging compatibility (final 1.x)
-- Building or installing from a checkout or source distribution now requires
-  Python 3.9+ for the setuptools build tooling. Installing a compatible
-  prebuilt wheel does not invoke that tooling. The wheel remains py3-none-any.
-- Runtime validation covered CPython 3.10.12 on Linux. The historical Python
-  2.7+ and Python 3.4+ claims were not revalidated on Python 2 or older Python 3.
-- Legacy compatibility code remains unchanged. Formal runtime retirement and
-  an explicit runtime Python minimum are deferred to 2.0.0.

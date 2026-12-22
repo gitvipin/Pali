@@ -5,25 +5,15 @@ All notable changes to Pali are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-### Added
-- [To be determined based on ongoing development]
+## [Unreleased] — planned 1.2.0
 
 ### Changed
-- [To be determined based on ongoing development]
+- Build packages with setuptools via `pyproject.toml` and declare the MIT license using SPDX metadata.
+- Run all three test groups via `sh tests.sh`, with optional coverage and Ubuntu GitHub Actions regression and package validation.
+- Build and check distributions locally by default; uploads require an explicit TestPyPI or PyPI target.
 
 ### Fixed
-- [To be determined based on ongoing development]
-
-### Deprecated
-- [To be determined based on ongoing development]
-
-### Removed
-- [To be determined based on ongoing development]
-
-### Security
-- [To be determined based on ongoing development]
+- Correct installation, API and example documentation to match current behavior and distinguish test evidence from compatibility policy.
 
 ---
 
@@ -37,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Docs example tests added to `tests.sh`.
 
 ### Changed
-- Reorganized internal modules into subpackages with 100% backward compatibility via `sys.modules` aliasing.
+- Reorganized internal modules into subpackages with `sys.modules` aliases for many legacy imports.
 - Updated PyPI short description to "Python Applications Lightweight Initiator".
 - Improved README onboarding with micro examples and clearer documentation navigation.
 - Refined Quick Start and documentation index structure.
@@ -181,7 +171,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Version History
 
-### 1.1.0 (Current)
+### 1.1.0
 - Package reorganization into subpackages, top-level imports, expanded test coverage, and documentation improvements
 
 ### 1.0.1

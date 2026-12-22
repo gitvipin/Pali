@@ -4,10 +4,16 @@ This guide covers all the ways to install Pali.
 
 ## Requirements
 
-Pali historically advertised Python 2.7+ and Python 3.4+. The final 1.x
-packaging changes were tested on CPython 3.10.12 on Linux; Python 2 and older
-Python 3 versions were not verified. Legacy compatibility code remains in
-place, and an explicit runtime minimum is deferred to 2.0.0.
+The [GitHub Actions workflow](../../.github/workflows/ci.yml) targets CPython
+3.9, 3.10, 3.11, 3.12, 3.13, and 3.14 on Ubuntu. Separately, local
+release-infrastructure validation passed the regression suite on each of
+these versions on Linux (two tests were skipped in each run). This does
+not establish successful hosted CI runs or support for other platforms.
+
+Pali historically advertised Python 2.7+ and Python 3.4+. Python 2 and
+Python 3.4–3.8 were not revalidated. Legacy compatibility code remains in
+place; the final 1.x package declares no explicit runtime Python minimum
+(`Requires-Python`). Setting a formal runtime minimum is deferred to 2.0.0.
 
 The installation commands below use pip.
 
@@ -16,7 +22,7 @@ The installation commands below use pip.
 The easiest way to install Pali is using pip:
 
 ```bash
-pip install pali
+python -m pip install pali
 ```
 
 ## Install from Source
@@ -24,9 +30,10 @@ pip install pali
 If you prefer to install from source or want the latest development version:
 
 Building or installing from a checkout or source distribution requires Python
-3.9+ for the build tooling. This is not a new Pali runtime minimum. Installing a
-compatible prebuilt wheel does not run the build backend; the distributed
-wheel is tagged `py3-none-any` and is not installable on Python 2.
+3.9+ for the setuptools build tooling specified in
+[pyproject.toml](../../pyproject.toml). This is not a Pali runtime minimum.
+Installing a compatible prebuilt wheel does not run the build backend. The
+wheel is built with the `py3-none-any` tag and cannot be installed on Python 2.
 
 ### Using git
 
@@ -50,9 +57,8 @@ python -m pip install .
 To verify that Pali was installed correctly, open a Python shell and import it:
 
 ```python
->>> import pali
->>> print(pali.__version__)
-1.1.0
+import pali
+print(pali.__version__)
 ```
 
 If you see the version number without errors, Pali is installed correctly!
@@ -67,7 +73,7 @@ Once installed, check out:
 
 ### ImportError: No module named pali
 
-Make sure Pali is installed by running `pip install pali` or `python -m pip install .` from the source directory.
+Make sure Pali is installed by running `python -m pip install pali` or `python -m pip install .` from the source directory.
 
 ### Can't install from source
 
@@ -76,6 +82,4 @@ Use Python 3.9+ and a pip version that supports isolated builds from
 
 ## Getting Help
 
-If you encounter any issues during installation, please:
-1. Check the [FAQ](../guide/faq.md) (coming soon)
-2. Open an issue on [GitHub](https://github.com/gitvipin/pali/issues)
+If you encounter installation issues, open an issue on [GitHub](https://github.com/gitvipin/pali/issues).

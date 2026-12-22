@@ -1,5 +1,12 @@
 # Pali — Independent Current State Assessment
 
+> **2026-12-22 — Historical baseline.** This assessment records the earlier
+> checkout and observations. Subsequent release-infrastructure work changed
+> packaging, test discovery, and CI; see the [installation guide](../../getting-started/installation.md)
+> and [contributing guide](../../getting-started/contributing.md) for the
+> current release workflow. The original findings are preserved below.
+
+
 **Draft — Awaiting Human Review**
 
 This is the as-is engineering baseline for Pali, a Python application foundation library. It covers logging, configuration, service-related lifecycle code, experimentation, relevant reusable components, and test evidence. It describes actual behavior and uncertainty, not desired features.

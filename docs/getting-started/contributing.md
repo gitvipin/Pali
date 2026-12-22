@@ -75,6 +75,7 @@ From the repository root, with your preferred Python environment active:
 sh tests.sh
 ```
 
+No third-party tooling is required for the standard test run.
 The script runs the core, docs examples, and miscellaneous `unittest` groups and
 exits nonzero if any group fails. To run just one group with verbose output:
 
@@ -107,6 +108,12 @@ development-only tools and does not publish packages.
 
 ## Building and Publishing Distributions
 
+[pyproject.toml](../../pyproject.toml) declares the setuptools build backend
+and reads the package version from `__version__` in
+[pali/_version.py](../../pali/_version.py). Use Python 3.9 or later for source
+builds, and a Python version supported by the versions of the development
+tools you install.
+
 From the repository root, activate your development virtual environment and
 install the release tooling (not runtime dependencies):
 
@@ -128,8 +135,10 @@ target repository and send only those validated distributions.
 Publishing requires a clean tracked working tree, including the index. It tests
 and builds the current commit, so untracked and ignored files are not included.
 Local builds can include uncommitted changes and do not run the regression suite.
-Use Twine's normal authentication, such as its interactive prompt or keyring,
-with credentials for the selected repository.
+Use Twine’s normal authentication for the selected repository: for an API
+token, use username `__token__` and the token as the password. Twine can read
+credentials from its prompt, keyring, or `TWINE_USERNAME` and
+`TWINE_PASSWORD`. TestPyPI and production PyPI use separate credentials.
 
 ## Getting Help
 
