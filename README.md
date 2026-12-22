@@ -1,6 +1,5 @@
 [![Downloads](https://pepy.tech/badge/pali)](https://pepy.tech/project/pali)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-2.7%2B%2C%203.4%2B-blue.svg)](#requirements)
 
 # Pali
 
@@ -141,8 +140,9 @@ results = [t.result for t in tasks]
 
 ## Requirements
 
-- Python 2.7+ or Python 3.4+
-- No external dependencies
+- Runtime validation for the final 1.x packaging changes covered CPython 3.10.12 on Linux. Pali historically advertised Python 2.7+ and Python 3.4+, but Python 2 and older Python 3 versions were not verified for this release.
+- Building or installing from source requires Python 3.9+ for the build tooling. This is not a runtime minimum. See the [installation guide](docs/getting-started/installation.md).
+- No third-party runtime dependencies are declared.
 
 ## Contributing
 See the [Contributing Guide](docs/getting-started/contributing.md) for details.

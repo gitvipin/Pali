@@ -10,7 +10,6 @@ authors = [{name = "Vipin Sharma", email = "sh.vipin@gmail.com"}]
 license = "MIT"
 license-files = ["LICENSE"]
 classifiers = [
-    "Programming Language :: Python :: 2",
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
 ]

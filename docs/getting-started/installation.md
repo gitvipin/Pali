@@ -4,8 +4,12 @@ This guide covers all the ways to install Pali.
 
 ## Requirements
 
-- Python 2.7+ or Python 3.4+
-- pip (optional, but recommended)
+Pali historically advertised Python 2.7+ and Python 3.4+. The final 1.x
+packaging changes were tested on CPython 3.10.12 on Linux; Python 2 and older
+Python 3 versions were not verified. Legacy compatibility code remains in
+place, and an explicit runtime minimum is deferred to 2.0.0.
+
+The installation commands below use pip.
 
 ## Install from PyPI (Recommended)
 
@@ -64,14 +68,6 @@ Once installed, check out:
 ### ImportError: No module named pali
 
 Make sure Pali is installed by running `pip install pali` or `python -m pip install .` from the source directory.
-
-### Python version issues
-
-Pali supports Python 2.7+ and 3.4+. If you're using an older version, please upgrade Python first.
-
-```bash
-python --version
-```
 
 ### Can't install from source
 

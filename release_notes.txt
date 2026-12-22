@@ -21,3 +21,12 @@ Fixed
 Notes for upgraders
 - No code changes required; existing imports such as `from pali.worker import ThreadPool` continue to work
 - New code may optionally use shorter imports: `from pali import ThreadPool, Task`
+
+Packaging compatibility (final 1.x)
+- Building or installing from a checkout or source distribution now requires
+  Python 3.9+ for the setuptools build tooling. Installing a compatible
+  prebuilt wheel does not invoke that tooling. The wheel remains py3-none-any.
+- Runtime validation covered CPython 3.10.12 on Linux. The historical Python
+  2.7+ and Python 3.4+ claims were not revalidated on Python 2 or older Python 3.
+- Legacy compatibility code remains unchanged. Formal runtime retirement and
+  an explicit runtime Python minimum are deferred to 2.0.0.

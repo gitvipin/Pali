@@ -141,7 +141,10 @@ tpool.stop()  # Cleanup
 Using `with` is recommended as it handles cleanup automatically.
 
 **Q: Can I use Pali with Python 2?**
-Yes! Pali is compatible with Python 2.7+ and Python 3.4+. Just use `print()` function syntax (with `from __future__ import print_function` in Python 2) or the older `print` statement.
+
+Python 2 was historically advertised but was not verified for the final 1.x
+release and cannot install the Python 3 wheel. See the
+[installation guide](installation.md) for runtime validation and build requirements.
 
 ## Troubleshooting
 
