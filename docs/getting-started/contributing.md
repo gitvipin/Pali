@@ -93,6 +93,18 @@ sh tests.sh --coverage
 This replaces the previous coverage data and prints a line coverage summary for
 the `pali` package. There is no minimum coverage requirement.
 
+## Continuous Integration
+
+The [CI workflow](../../.github/workflows/ci.yml) runs on Ubuntu for pushes to
+`master`, pull requests targeting `master`, and manual dispatch. It runs the
+same regression suite on Python 3.9 through 3.14, with a coverage summary on
+3.13. The matrix lists test targets, not a runtime compatibility guarantee.
+
+A separate Python 3.13 job builds and validates the source distribution and
+wheel, then checks imports, version metadata, and dependencies in a clean
+wheel installation outside the checkout. It uses Build and Twine as
+development-only tools and does not publish packages.
+
 ## Building Distributions
 
 With Python 3.9+ and an activated virtual environment, run:
