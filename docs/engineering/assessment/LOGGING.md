@@ -1,0 +1,17 @@
+# Logging
+
+[Assessment index and revision](README.md). Tests below refer to the source-checkout run.
+
+## AS-LOG-001 — Standard logger access and library diagnostics
+
+**Source confirmed.** Top-level and utility `getLogger(module_name)` return the standard-library named logger; Python owns logger identity, hierarchy, propagation, record creation and handler locking. Config, parameters, workers, thread loops, pipelines, buffer, Console and the optional executor module acquire loggers by module name. Not all caught exceptions reach logging (see [FND-008](FINDINGS.md#fnd-008)). No Pali-specific context propagation: Python records include thread/module metadata, not correlation identifiers or application data unless callers supply them. Source: `pali/utils/logger.py:71–76`, `pali/threading/worker.py:31–63`, `pali/task/task.py:45–55`. Usage: [Logging Guide, Basic Usage](../../guide/logging.md); also exercised indirectly by the file tests below.
+
+## AS-LOG-002 — Root file logging and one-time setup
+
+**Runtime verified; test verified for file output.** `setup_logging(log_dir=None, log_file=None, log_level=logging.INFO)` creates the directory if missing, sets the process-wide root logger threshold and attaches one unfiltered standard `FileHandler` opened in write/truncate mode. Defaults: current directory, `pali.log`, INFO. Falsey inputs use constants; NOTSET (0) is therefore treated as INFO. Formatter: timestamp, severity, thread name, module, line number and message. No console handler is added; existing handlers remain. Before setup, stdlib defaults and host configuration determine output. After successful setup, subsequent sequential calls do nothing, including calls with a different destination. No package reset, rotation, retention, explicit encoding or close API; the host owns the root logging lifecycle, and Python handles ordinary interpreter shutdown. No process synchronization or serialized Pali setup guarantee. Directory errors print to stdout and re-raise; root level is set before file open, so open failure can leave a changed level and an unset guard. File permissions follow OS defaults/umask. See [FND-011](FINDINGS.md#fnd-011) and [FND-012](FINDINGS.md#fnd-012).
+
+Source: `pali/utils/logger.py:12–68`, `pali/constants.py:13–19`. Docs: [Logging Guide, Configuration Options and Complete Example](../../guide/logging.md). Tests: `tests/docs_examples/test_logging_examples.py::test_setup_logging_creates_log_file`, `test_complete_logging_example_writes_task_messages`. Probe: in an empty temporary CWD prefill `pali.log`, configure twice (second filename different), emit one INFO entry, invoke `logging.shutdown()`, and check the file contains only the new entry and the second file is absent.
+
+## AS-LOG-003 — Named logger level adjustment
+
+**Test verified.** `set_module_log_level(name, level)` changes the standard named logger's threshold using an uppercase string from a fixed list (including WARN and FATAL aliases); assertion and then attribute lookup are not a robust validation contract under optimized execution. It does not change handler filters. A child with an explicit DEBUG threshold can send DEBUG records to the root's handler even when the root's own threshold is INFO; this follows stdlib propagation semantics and is exercised by the test. No return value or persistent level setting. Source: `pali/utils/logger.py:12–13,31–42`. Doc: [Logging Guide](../../guide/logging.md). Test: `tests/docs_examples/test_logging_examples.py::test_set_module_log_level_affects_logger`.
