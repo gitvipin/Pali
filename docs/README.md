@@ -51,4 +51,4 @@ Found a bug or want to add a feature? Check out the main [README](../README.md) 
 
 ## License
 
-Pali is licensed under the BSD 2-Clause License (BSD-2-Clause). See [LICENSE](../LICENSE) for details.
+Pali is licensed under the MIT License. See [LICENSE](../LICENSE) for details.

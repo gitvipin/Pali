@@ -18,11 +18,10 @@ setuptools.setup(
     long_description=long_description,
     long_description_content_type="text/markdown",
     url="https://github.com/gitvipin/pali",
-    license="BSD-2-Clause",
     packages=setuptools.find_packages(),
     classifiers=[
         "Programming Language :: Python :: 2",
-        "License :: OSI Approved :: BSD License",
+        "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",
     ],
 )
