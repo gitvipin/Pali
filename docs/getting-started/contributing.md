@@ -105,16 +105,31 @@ wheel, then checks imports, version metadata, and dependencies in a clean
 wheel installation outside the checkout. It uses Build and Twine as
 development-only tools and does not publish packages.
 
-## Building Distributions
+## Building and Publishing Distributions
 
-With Python 3.9+ and an activated virtual environment, run:
+From the repository root, activate your development virtual environment and
+install the release tooling (not runtime dependencies):
 
 ```bash
-python -m pip install build
-python -m build
+python -m pip install build twine
 ```
 
-This writes the source distribution and a wheel built from it to `dist/`.
+| Command | Result |
+| --- | --- |
+| `sh run.sh` | Build a source distribution and wheel from the local checkout and run Twine's strict metadata check. No upload. |
+| `sh run.sh testpypi` | Run the regression suite, build and validate, then upload to TestPyPI. |
+| `sh run.sh pypi` | Run the regression suite, build and validate, then upload to production PyPI only if you type `yes` in an interactive terminal. |
+
+Each build uses a fresh temporary output directory under `TMPDIR` (or `/tmp`).
+The script prints the package version and artifact paths after validation and
+leaves the distributions there for inspection. Upload commands also print the
+target repository and send only those validated distributions.
+
+Publishing requires a clean tracked working tree, including the index. It tests
+and builds the current commit, so untracked and ignored files are not included.
+Local builds can include uncommitted changes and do not run the regression suite.
+Use Twine's normal authentication, such as its interactive prompt or keyring,
+with credentials for the selected repository.
 
 ## Getting Help
 
