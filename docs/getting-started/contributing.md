@@ -18,9 +18,7 @@ We welcome contributions! Here's how you can help make Pali better.
 3. **Update documentation** if adding new features or changing behavior
 4. **Run the test suite** to ensure nothing breaks:
    ```bash
-   python -m pytest tests/
-   # or
-   bash tests.sh
+   sh tests.sh
    ```
 
 ## Committing Your Changes
@@ -71,16 +69,29 @@ Avoid vague messages like "Fix bug" or "Updates" – be specific about what chan
 
 ## Running Tests Locally
 
+From the repository root, with your preferred Python environment active:
+
 ```bash
-# Run all tests
-bash tests.sh
-
-# Run specific test file
-python -m pytest tests/core/test_worker.py
-
-# Run with verbose output
-python -m pytest tests/ -v
+sh tests.sh
 ```
+
+The script runs the core, docs examples, and miscellaneous `unittest` groups and
+exits nonzero if any group fails. To run just one group with verbose output:
+
+```bash
+python -m unittest discover -s tests/core -v
+```
+
+To measure coverage across all three groups, install coverage.py in a development
+virtual environment and use the same entry point:
+
+```bash
+python -m pip install coverage
+sh tests.sh --coverage
+```
+
+This replaces the previous coverage data and prints a line coverage summary for
+the `pali` package. There is no minimum coverage requirement.
 
 ## Building Distributions
 

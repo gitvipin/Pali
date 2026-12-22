@@ -74,22 +74,22 @@ Tests all examples from `docs/guide/pipeline.md`
 
 ### Run all documentation example tests:
 ```bash
-python -m unittest discover -s tests/test_examples_from_docs -p "test_*.py" -v
+python -m unittest discover -s tests/docs_examples -p "test_*.py" -v
 ```
 
 ### Run a specific test file:
 ```bash
-python -m unittest tests.test_examples_from_docs.test_quick_start_examples -v
+python -m unittest tests.docs_examples.test_quick_start_examples -v
 ```
 
 ### Run a specific test class:
 ```bash
-python -m unittest tests.test_examples_from_docs.test_quick_start_examples.TestQuickStartGreeting -v
+python -m unittest tests.docs_examples.test_quick_start_examples.TestQuickStartGreeting -v
 ```
 
 ### Run a specific test method:
 ```bash
-python -m unittest tests.test_examples_from_docs.test_quick_start_examples.TestQuickStartGreeting.test_greeting_task_basic -v
+python -m unittest tests.docs_examples.test_quick_start_examples.TestQuickStartGreeting.test_greeting_task_basic -v
 ```
 
 ## Test Design
@@ -114,7 +114,7 @@ When you add new examples to the documentation:
 ## Test Organization Structure
 
 ```
-tests/test_examples_from_docs/
+tests/docs_examples/
 ├── __init__.py                          # Package marker
 ├── README.md                            # This file
 ├── test_quick_start_examples.py         # Quick start guide tests
