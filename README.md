@@ -3,20 +3,19 @@
 
 # Pali
 
-**Pali** (Python Applications Lightweight Initiator) is a lightweight foundation library for Python Applications. Built entirely in native Python with zero dependencies.
+**Pali** (Python Applications Lightweight Initiator) is a lightweight foundation library for Python applications, built in pure Python with no third-party runtime dependencies.
 
-Python applications repeatedly solve the same infrastructure problems—configuration, logging, concurrency, persistence, data pipelines, and service lifecycle management. Pali provides a lightweight, dependency-free collection of reusable building blocks for these common application patterns, allowing developers to focus on application logic instead of reinventing infrastructure. Adopt only the components you need, with no hidden framework overhead.
+Python applications repeatedly solve the same infrastructure problems—configuration, logging, concurrency, and data pipelines. Pali provides a lightweight, dependency-free collection of reusable building blocks for these common application patterns, allowing developers to focus on application logic instead of reinventing infrastructure. Use the components you need without adopting an application framework.
 
 Start with [Quick Start](docs/getting-started/quick-start.md) to see how fast it is to build with Pali.
 
 **Why Pali?**
 - ✅ **Lightweight** — Minimal footprint, no external dependencies.
-- ✅ **Native Python** — Pure Python implementation, works well in constrained and dependency-sensitive environments (e.g. ESX).
-- ✅ **[12-factor](https://12factor.net/) friendly** — Designed for config, concurrency, logging, and disposability.
-- ✅ **Production-tested** — Real-world utilities refined over years.
-- ✅ **Modular** — Import only what you use.
+- ✅ **Native Python** — Pure Python implementation built on the standard library.
+- ✅ **[12-factor](https://12factor.net/) friendly** — Building blocks for config, concurrency, and logging; applications choose how to deploy and manage them.
+- ✅ **Modular** — Use logging, configuration, worker pools, or pipelines independently.
 
-### When should I consider Pali ?
+### When should I consider Pali?
 
 **Pali** is a good fit when you are building:
 
@@ -33,7 +32,7 @@ Start with [Quick Start](docs/getting-started/quick-start.md) to see how fast it
 
 ### Micro-Examples
 
-**Structured logging** — Standardized application logging:
+**File logging** — Standardized application logging:
 ```python
 from pali import setup_logging, getLogger
 
@@ -45,7 +44,7 @@ log = getLogger(__name__)
 log.info('Application started')
 ```
 
-**Configuration management** — Load and validate settings:
+**Configuration management** — Load and read settings:
 ```ini
 # Define a .ini format based Config file for application.
 # config/pali.cfg
@@ -111,7 +110,7 @@ pipeline = Pipeline(
     stages=[HeatWaterStage(), AddTeaStage(), SteepTeaStage(), ServeTeaStage()],
     data={'cup': 'empty'}
 )
-pipeline._run()
+pipeline.run()
 print(pipeline.data)
 ```
 
@@ -120,8 +119,12 @@ print(pipeline.data)
 from pali import Task, ThreadPool
 
 class ProcessItem(Task):
+    def __init__(self, item):
+        super().__init__()
+        self.item = item
+
     def _run(self):
-        self.result = expensive_operation(self.data)
+        self.result = self.item ** 2
 
 items = [1, 2, 3]
 tasks = [ProcessItem(item) for item in items]
@@ -134,13 +137,13 @@ results = [t.result for t in tasks]
 
 ## Quick Links
 
-- **[Getting Started](docs/getting-started/)** - Installation and quick start
-- **[Full Documentation](docs/README.md)** - All guides and API docs
+- **[Getting Started](docs/getting-started/installation.md)** - Installation and quick start
+- **[Full Documentation](docs/README.md)** - Usage guides and API examples
 - **[GitHub](https://github.com/gitvipin/pali)** - Source code and issues
 
 ## Requirements
 
-- Runtime validation for the final 1.x packaging changes covered CPython 3.10.12 on Linux. Pali historically advertised Python 2.7+ and Python 3.4+, but Python 2 and older Python 3 versions were not verified for this release.
+- The regression suite passed on CPython 3.9–3.14 on Linux during release-infrastructure validation. This is test evidence, not a formal runtime support policy.
 - Building or installing from source requires Python 3.9+ for the build tooling. This is not a runtime minimum. See the [installation guide](docs/getting-started/installation.md).
 - No third-party runtime dependencies are declared.
 

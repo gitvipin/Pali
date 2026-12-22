@@ -1,6 +1,6 @@
 # Configuration Guide
 
-Pali provides a configuration management system that reads configuration from `.ini` files and supports parameter overrides.
+Pali provides a configuration management system that reads configuration from `.ini` files and uses registered parameters as typed fallbacks.
 
 ## Overview
 
@@ -30,12 +30,13 @@ database = myapp
 [API]
 timeout = 30
 retries = 3
+base_url = https://api.example.com
 ```
 
 ### Step 2: Load Configuration
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 # Load configuration
 cfg = ConfigManager(config_file_path='config/pali.cfg')
@@ -50,7 +51,16 @@ api_timeout = cfg.get('API', 'timeout')
 ### Creating a ConfigManager
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager, get_config_manager
+
+cfg = ConfigManager('config/pali.cfg')  # Independent parser
+shared_cfg = get_config_manager('config/pali.cfg')  # Process-wide convenience instance
+```
+
+Both use `/etc/pali/pali.cfg` by default. The constructor asserts that the path
+exists. The first successful `get_config_manager()` call fixes the singleton’s
+initial file; later calls return the same object regardless of the path passed.
+The lock guards initialization, not subsequent reads, writes, or section changes.
 
 # Load from default location
 cfg = ConfigManager()
@@ -68,17 +78,15 @@ cfg = ConfigManager(
 ### Reading Configuration
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 cfg = ConfigManager('config/pali.cfg')
 
 # Get a value from a section
-value = cfg.get('SECTION_NAME', 'key')
+value = cfg.get('DATABASE', 'host')
 
 # Get with type conversion
-timeout = int(cfg.get('API', 'timeout'))
-enabled = cfg.getboolean('FEATURE', 'enabled')
-float_value = cfg.getfloat('CALCULATION', 'precision')
+timeout = cfg.getint('API', 'timeout')
 
 # List all options in a section
 options = cfg.options('DATABASE')
@@ -93,9 +101,26 @@ has_option = cfg.has_option('DATABASE', 'host')
 ### Working with Sections
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 cfg = ConfigManager('config/pali.cfg')
+cfg.set_section('DATABASE')
+host = cfg.get_param('host')  # Uses the active section
+timeout = cfg.get_param('timeout', section='API')
+log_level = cfg.get('DEFAULT', 'log_level')
+```
+
+`get(section, option)` always takes an explicit section. The active section
+starts at `DEFAULT` and only affects `get_param()` and `set_param()`.
+After switching to a named section, use `section='DEFAULT'` to read defaults
+with `get_param()`: `set_section('DEFAULT')` asserts because `DEFAULT` is
+not included in `sections()`. Option and section names are case-sensitive.
+`[DEFAULT]` is inherited; `[COMMON]` is an ordinary section.
+
+`set_param()` changes the in-memory parser and expects a string value.
+`read(path)` merges another file into the same parser and returns `None`;
+options that disappear from the file can remain in memory. Use a fresh
+manager for a fresh read.
 
 # Set the active section
 cfg.set_section('DATABASE')
@@ -142,13 +167,13 @@ name = myapp
 user = admin
 ```
 
-**[LOGGING]** - Logging configuration
+**[LOGGING]** - Application-defined settings (not loaded by Pali’s logging helper)
 
 ```ini
 [LOGGING]
 level = INFO
 file = logs/app.log
-format = %(asctime)s - %(name)s - %(levelname)s - %(message)s
+format = %%(asctime)s - %%(name)s - %%(levelname)s - %%(message)s
 ```
 
 **[API]** - API configuration
@@ -162,10 +187,13 @@ retries = 3
 
 ## Type Conversion
 
-Configuration values are stored as strings. Use type conversion methods:
+Configuration values are stored as strings. Use type conversion methods.
+This example assumes the supplied file defines the referenced sections and options.
+Literal percent signs in INI values must be doubled for ConfigParser interpolation,
+as in the logging format above:
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 cfg = ConfigManager('config/pali.cfg')
 
@@ -192,11 +220,33 @@ These values are considered False:
 
 ## Configuration with Parameters
 
-Pali supports parameters that can override configuration values:
+`get_param()` looks for an option in the requested section, then in
+`DEFAULT`. If neither supplies a value, it uses the registered
+`Parameter` fallback; for an unregistered option it uses the call’s
+fallback (or `None`). Registered `str`, `int`, `float`, and `bool`
+parameters also choose the getter for converting an INI value. An
+invalid typed INI value raises rather than using the fallback.
 
 ```python
-from pali.config import ConfigManager
-from pali import params
+from pali import ConfigManager, Parameter
+
+cfg = ConfigManager(
+    'config/pali.cfg',
+    param_vals={'port': Parameter('port', 3306, int)}
+)
+assert cfg.get_param('port', section='DATABASE') == 5432  # INI wins
+assert cfg.get_param('port', section='API') == 3306  # Registered fallback
+```
+
+With parameter support enabled (the default), omitting `param_vals` or
+passing an empty mapping uses the global registry populated by
+`params.add_param()`. A nonempty mapping must contain `Parameter` objects,
+not raw values, and is used by reference, not merged with the registry.
+Register parameters at startup, before concurrent access.
+
+The registered fallback is evaluated eagerly: an enabled variant advances
+even when the INI supplies the returned value, and an empty enabled variant
+list can raise `StopIteration` before the INI value is returned.
 
 # Define parameters
 params.add_param('db_host', 'localhost', str)
@@ -228,7 +278,6 @@ host = localhost
 port = 5432
 name = myapp_db
 username = admin
-password = secret123
 pool_size = 10
 
 [CACHE]
@@ -244,13 +293,13 @@ max_connections = 100
 
 [LOGGING]
 file = logs/app.log
-format = %(asctime)s - %(name)s - %(levelname)s - %(message)s
+format = %%(asctime)s - %%(name)s - %%(levelname)s - %%(message)s
 ```
 
 **Code to use it:**
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 class AppConfig:
     def __init__(self, config_path='config/app.cfg'):
@@ -262,7 +311,6 @@ class AppConfig:
             'port': self.cfg.getint('DATABASE', 'port'),
             'name': self.cfg.get('DATABASE', 'name'),
             'user': self.cfg.get('DATABASE', 'username'),
-            'password': self.cfg.get('DATABASE', 'password'),
             'pool_size': self.cfg.getint('DATABASE', 'pool_size'),
         }
     
@@ -291,7 +339,7 @@ Use different config files for different environments:
 
 ```python
 import os
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 env = os.getenv('APP_ENV', 'development')
 config_file = f'config/{env}.cfg'
@@ -302,18 +350,18 @@ cfg = ConfigManager(config_file)
 ### Configuration with Defaults
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 cfg = ConfigManager('config/pali.cfg')
 
 # Use get() with a default value fallback
-timeout = cfg.get('API', 'timeout') if cfg.has_option('API', 'timeout') else '30'
+timeout = cfg.get('API', 'timeout', fallback='30')
 ```
 
 ### Reading Custom Sections
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 cfg = ConfigManager('config/pali.cfg')
 
@@ -377,13 +425,12 @@ db_password = os.getenv('DB_PASSWORD')
 
 # Avoid - storing secrets in config files
 # [DATABASE]
-# password = secret123
-```
+# ```
 
 ### 5. Validate Configuration at Startup
 
 ```python
-from pali.config import ConfigManager
+from pali import ConfigManager
 
 def validate_config(config_path):
     cfg = ConfigManager(config_path)

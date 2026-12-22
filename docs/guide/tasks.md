@@ -8,28 +8,22 @@ A task represents a single unit of work that can be executed by a worker thread.
 
 ### Task Lifecycle
 
-Every task goes through these states:
-
-```
-NEW → READY → RUNNING → FINISHED
-```
-
-- **NEW**: Task object created, not yet queued
-- **READY**: Task added to the thread pool queue
-- **RUNNING**: Worker thread is executing `_run()`
-- **FINISHED**: Execution completed (success or failure)
-
-Access the state:
+`Task` starts in `NEW` and exposes a writable `state` property.
+`READY`, `RUNNING`, `WAITING`, and `FINISHED` are constants, not
+automatic transitions. Neither `run()` nor the pool changes `state`.
 
 ```python
-from pali.task import Task
+from pali import Task
 
 class MyTask(Task):
     def _run(self):
-        pass
+        self.result = 42
 
-t = MyTask()
-print(t.state)  # Task.NEW
+task = MyTask()
+task.run()
+assert task.state == Task.NEW
+assert task.result == 42
+```
 
 # After appending to thread pool and executing:
 print(t.state)  # Task.FINISHED
@@ -42,7 +36,7 @@ Every custom task must extend `pali.task.Task` and implement the `_run()` method
 ### Basic Template
 
 ```python
-from pali.task import Task
+from pali import Task
 
 class MyTask(Task):
     def __init__(self, data):
@@ -68,7 +62,7 @@ class MyTask(Task):
 ### Simple Data Processing
 
 ```python
-from pali.task import Task
+from pali import Task, ThreadPool
 
 class SquareTask(Task):
     def __init__(self, number):
@@ -83,7 +77,7 @@ class SquareTask(Task):
 task = SquareTask(5)
 print(task.result)  # None - not executed yet
 
-with worker.ThreadPool(1) as tpool:
+with ThreadPool(1) as tpool:
     tpool.append_task(task)
 
 print(task.result)  # 25 - now it's executed
@@ -91,9 +85,11 @@ print(task.result)  # 25 - now it's executed
 
 ### HTTP Request Task
 
+This example requires the optional third-party `requests` package and reachable URLs in place of the placeholders.
+
 ```python
 import requests
-from pali.task import Task
+from pali import Task, ThreadPool
 
 class FetchTask(Task):
     def __init__(self, url):
@@ -104,7 +100,9 @@ class FetchTask(Task):
     
     def _run(self):
         try:
-            self.response = requests.get(self.url, timeout=5)
+            response = requests.get(self.url, timeout=5)
+            response.raise_for_status()
+            self.response = response
         except requests.RequestException as e:
             self.error = e
 
@@ -117,7 +115,7 @@ urls = [
 
 tasks = [FetchTask(url) for url in urls]
 
-with worker.ThreadPool(5) as tpool:
+with ThreadPool(5) as tpool:
     for t in tasks:
         tpool.append_task(t)
 
@@ -131,9 +129,12 @@ for t in tasks:
 
 ### Database Operation Task
 
+Use an existing `data.db` SQLite database with a `users` table and an `id` column.
+
 ```python
 import sqlite3
-from pali.task import Task
+from contextlib import closing
+from pali import Task, ThreadPool
 
 class DatabaseTask(Task):
     def __init__(self, db_file, query, params=None):
@@ -146,11 +147,8 @@ class DatabaseTask(Task):
     
     def _run(self):
         try:
-            conn = sqlite3.connect(self.db_file)
-            cursor = conn.cursor()
-            cursor.execute(self.query, self.params)
-            self.result = cursor.fetchall()
-            conn.close()
+            with closing(sqlite3.connect(self.db_file)) as conn:
+                self.result = conn.execute(self.query, self.params).fetchall()
         except sqlite3.Error as e:
             self.error = e
 
@@ -161,7 +159,7 @@ tasks = [
     DatabaseTask("data.db", "SELECT * FROM users WHERE id=?", (3,)),
 ]
 
-with worker.ThreadPool(3) as tpool:
+with ThreadPool(3) as tpool:
     for t in tasks:
         tpool.append_task(t)
 
@@ -174,9 +172,11 @@ for t in tasks:
 
 ### File Processing Task
 
+Replace the filenames with files you want to hash.
+
 ```python
 import hashlib
-from pali.task import Task
+from pali import Task, ThreadPool
 
 class FileHashTask(Task):
     def __init__(self, filepath):
@@ -199,7 +199,7 @@ class FileHashTask(Task):
 files = ["file1.bin", "file2.bin", "file3.bin"]
 tasks = [FileHashTask(f) for f in files]
 
-with worker.ThreadPool(4) as tpool:
+with ThreadPool(4) as tpool:
     for t in tasks:
         tpool.append_task(t)
 
@@ -212,10 +212,10 @@ for t in tasks:
 
 ## Task Priority
 
-Tasks support priority-based ordering. Lower priority values run first.
+Tasks compare by priority: a lower number sorts first. This does not affect the standard pool.
 
 ```python
-from pali.task import Task
+from pali import Task
 
 class PriorityTask(Task):
     def __init__(self, name, priority):
@@ -228,19 +228,25 @@ class PriorityTask(Task):
 # Default priority is 1
 t1 = PriorityTask("Task A", priority=1)
 
-# Higher priority number = runs later
+# Larger priority values sort after smaller ones
 t2 = PriorityTask("Task B", priority=10)
 t3 = PriorityTask("Task C", priority=5)
 ```
 
-**Note**: Pali's thread pool processes tasks in FIFO order, not by priority. Priority is available for custom ordering implementations.
+**Note**: Pali's thread pool dequeues tasks in FIFO order, not by priority. Priority is available for custom ordering implementations.
 
 ## Error Handling in Tasks
+
+`Task.run()` calls `_run()` without arguments and ignores its return value.
+It suppresses ordinary exceptions without recording a failure or logging the
+error. Implement `_run()` even though Python 3 allows constructing the base
+class. To make failure observable, store the exception or a failure flag on
+the task in your own code.
 
 ### Try-Except Pattern
 
 ```python
-from pali.task import Task
+from pali import Task, ThreadPool
 
 class SafeTask(Task):
     def __init__(self, data):
@@ -260,7 +266,7 @@ class SafeTask(Task):
 
 # Usage
 t = SafeTask(0)
-with worker.ThreadPool(1) as tpool:
+with ThreadPool(1) as tpool:
     tpool.append_task(t)
 
 if t.error:
@@ -272,8 +278,8 @@ else:
 ### Logging Errors
 
 ```python
-from pali.task import Task
-from pali.logger import getLogger
+from pali import Task
+from pali import getLogger
 
 log = getLogger(__name__)
 
@@ -288,7 +294,7 @@ class LoggingTask(Task):
             pass
         except Exception as e:
             log.error(f"Task failed with data {self.data}: {e}")
-            raise  # Re-raise or handle as needed
+            raise  # The base Task.run() will suppress this after logging
 ```
 
 ## Best Practices
@@ -336,7 +342,7 @@ class BadTask(Task):
 ### 3. Handle Cleanup
 
 ```python
-from pali.task import Task
+from pali import Task
 
 class DatabaseTask(Task):
     def __init__(self, db_file):

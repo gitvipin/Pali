@@ -1,16 +1,15 @@
 # A/B Testing Guide
 
-Pali provides built-in A/B testing capabilities through the parameters system, allowing you to easily configure and distribute different parameter values across your application.
+Pali provides built-in A/B testing capabilities through the parameters system, which can cycle through alternative parameter values.
 
 ## Overview
 
-A/B testing in Pali allows you to:
-
-- Define parameters with multiple values
-- Automatically distribute values across test runs
-- Control distribution strategy (currently even distribution)
-- Enable/disable A/B testing per parameter
-- Integrate seamlessly with Pali's configuration system
+Pali calls this feature A/B testing, but it selects the next value in a
+per-parameter sequence on every lookup while enabled. It does not randomize
+traffic, assign sticky user cohorts, coordinate across processes, or measure
+outcomes. With serial lookups, each list position is selected once per
+cycle. Registration and variant selection are not synchronized; register and
+select variants serially before submitting concurrent work.
 
 ## Basic A/B Testing
 
@@ -21,7 +20,7 @@ from pali import params
 
 # Define a parameter with A/B values
 params.add_param(
-    name='algorithm',
+    param='algorithm',
     val='algorithm_v1',                    # Default value
     val_type=str,
     ab_values=['algorithm_v1', 'algorithm_v2'],  # A/B values
@@ -42,7 +41,7 @@ When `ab_enabled=False`, the default value is always returned:
 from pali import params
 
 params.add_param(
-    name='feature_flag',
+    param='feature_flag',
     val='disabled',
     val_type=str,
     ab_values=['enabled', 'disabled'],
@@ -62,7 +61,7 @@ print(params.get_param('feature_flag'))  # 'disabled'
 from pali import params
 
 params.add_param(
-    name='batch_size',
+    param='batch_size',
     val=32,
     val_type=int,
     ab_values=[16, 32, 64],
@@ -88,7 +87,7 @@ for i in range(6):
 from pali import params
 
 params.add_param(
-    name='learning_rate',
+    param='learning_rate',
     val=0.001,
     val_type=float,
     ab_values=[0.0001, 0.001, 0.01],
@@ -105,7 +104,7 @@ print(learning_rates)  # [0.0001, 0.001, 0.01]
 from pali import params
 
 params.add_param(
-    name='use_cache',
+    param='use_cache',
     val=False,
     val_type=bool,
     ab_values=[True, False],
@@ -120,13 +119,14 @@ print(cache_settings)  # [True, False, True, False]
 
 ### A/B Testing Algorithm Versions
 
+Select variants before submission. This demonstrates cycling, not a controlled benchmark.
+
 ```python
 from pali import params
-from pali.task import Task
-from pali.worker import ThreadPool
+from pali import Task, ThreadPool
 
 params.add_param(
-    name='sorting_algorithm',
+    param='sorting_algorithm',
     val='quicksort',
     val_type=str,
     ab_values=['quicksort', 'mergesort', 'heapsort'],
@@ -134,18 +134,16 @@ params.add_param(
 )
 
 class SortTask(Task):
-    def __init__(self, data, task_id):
+    def __init__(self, data, task_id, algorithm):
         super(SortTask, self).__init__()
         self.data = data
         self.task_id = task_id
-        self.algorithm = None
+        self.algorithm = algorithm
         self.sorted_data = None
         self.execution_time = 0
     
     def _run(self):
         import time
-        
-        self.algorithm = params.get_param('sorting_algorithm')
         
         start = time.time()
         if self.algorithm == 'quicksort':
@@ -187,10 +185,14 @@ class SortTask(Task):
     
     def _heapsort(self, arr):
         import heapq
-        return sorted(arr)
+        heapq.heapify(arr)
+        return [heapq.heappop(arr) for _ in range(len(arr))]
 
 # Run A/B tests with 12 tasks (cycles through 3 algorithms, 4 times)
-tasks = [SortTask(list(range(100, 0, -1)), i) for i in range(12)]
+tasks = [
+    SortTask(list(range(100, 0, -1)), i, params.get_param('sorting_algorithm'))
+    for i in range(12)
+]
 
 with ThreadPool(4) as tpool:
     for task in tasks:
@@ -213,13 +215,13 @@ for algo, times in sorted(results_by_algo.items()):
 
 ```python
 from pali import params
-from pali.logger import getLogger
+from pali import getLogger
 
 log = getLogger(__name__)
 
 # Define feature flags
 params.add_param(
-    name='new_ui',
+    param='new_ui',
     val='old_ui',
     val_type=str,
     ab_values=['old_ui', 'new_ui'],
@@ -227,7 +229,7 @@ params.add_param(
 )
 
 params.add_param(
-    name='enable_analytics',
+    param='enable_analytics',
     val=True,
     val_type=bool,
     ab_values=[True, False],
@@ -264,12 +266,14 @@ for i in range(10):
 
 ### A/B Testing Configuration Tuning
 
+These three sequences have the same length, so nine runs repeat three combinations rather than testing a full grid.
+
 ```python
 from pali import params
 
 # Test different timeout values
 params.add_param(
-    name='api_timeout',
+    param='api_timeout',
     val=30,
     val_type=int,
     ab_values=[10, 30, 60],
@@ -278,7 +282,7 @@ params.add_param(
 
 # Test different cache sizes
 params.add_param(
-    name='cache_size',
+    param='cache_size',
     val=1000,
     val_type=int,
     ab_values=[100, 1000, 10000],
@@ -287,7 +291,7 @@ params.add_param(
 
 # Test different thread counts
 params.add_param(
-    name='num_threads',
+    param='num_threads',
     val=4,
     val_type=int,
     ab_values=[2, 4, 8],
@@ -316,14 +320,14 @@ for i in range(9):
 
 ## Distribution Strategies
 
-Currently, Pali supports even distribution (round-robin):
-
-```python
-from pali import params
+Selection always cycles in list order. The `ab_distribution` argument is
+stored but does not change selection. Supply a nonempty list when enabling
+variants: an empty list raises `StopIteration`. The base value is checked
+against `val_type`; the individual variants are not validated.
 
 # Even distribution cycles through values sequentially
 params.add_param(
-    name='server',
+    param='server',
     val='server_a',
     val_type=str,
     ab_values=['server_a', 'server_b', 'server_c'],
@@ -336,15 +340,15 @@ params.add_param(
 
 ## Integration with Configuration System
 
-You can use A/B testing parameters with the configuration system:
-
-```python
-from pali import params
-from pali.config import ConfigManager
+Registered parameters can supply typed fallbacks for
+[`ConfigManager.get_param()`](configuration.md#configuration-with-parameters).
+INI values, including inherited `DEFAULT` values, take precedence, but a
+registered variant is still selected eagerly on every lookup, even when
+overridden. Read once and pass the selected value to the work that needs it.
 
 # Define parameters (usually at startup)
 params.add_param(
-    name='db_host',
+    param='db_host',
     val='localhost',
     val_type=str,
     ab_values=['localhost', 'db-backup'],
@@ -352,7 +356,7 @@ params.add_param(
 )
 
 params.add_param(
-    name='db_port',
+    param='db_port',
     val=5432,
     val_type=int,
     ab_values=[5432, 5433],
@@ -389,9 +393,11 @@ init_ab_parameters()
 
 ### 2. Log A/B Test Assignments
 
+Run this after registering the parameters in the preceding example.
+
 ```python
 from pali import params
-from pali.logger import getLogger
+from pali import getLogger
 
 log = getLogger(__name__)
 
@@ -405,6 +411,8 @@ def get_test_config():
 ```
 
 ### 3. Track A/B Test Results
+
+This uses the `algorithm` parameter from the basic example.
 
 ```python
 from pali import params
@@ -457,7 +465,8 @@ params.add_param('test', 'a', str, ab_values=['a', 'b'], ab_enabled=True)
 
 ### Values Not Cycling
 
-Ensure you're using `get_param()`:
+After registering a parameter, call `get_param()` to select a value.
+Reading a registry entry alone does not advance the cursor:
 
 ```python
 from pali import params

@@ -16,7 +16,7 @@ Pali is a lightweight, zero-dependency foundation library for Python application
 ### Advanced Features
 - [Configuration](guide/configuration.md) - Configuring Pali with config files
 - [Logging](guide/logging.md) - Setting up and using Pali's logging system
-- [A/B Testing](guide/ab-testing.md) - Built-in A/B testing capabilities
+- [A/B Testing](guide/ab-testing.md) - Sequential parameter variant selection
 
 ### Additional Resources
 - [Application Examples](guide/examples.md) - Real-world usage patterns
@@ -34,7 +34,7 @@ Choose your path based on what you need to build:
 | **Multi-threaded execution** | [Thread Pool Guide](guide/thread-pool.md) |
 | **Multi-stage workflows** | [Pipelines Guide](guide/pipeline.md) |
 | **Configuration management** | [Configuration Guide](guide/configuration.md) |
-| **Structured logging** | [Logging Guide](guide/logging.md) |
+| **File logging** | [Logging Guide](guide/logging.md) |
 | **Custom task implementations** | [Tasks Guide](guide/tasks.md) |
 
 ---
@@ -47,7 +47,7 @@ Choose your path based on what you need to build:
 
 ## Contributing
 
-Found a bug or want to add a feature? Check out the main [README](../README.md) for contribution guidelines.
+Found a bug or want to add a feature? Check out the [Contributing Guide](getting-started/contributing.md).
 
 ## License
 

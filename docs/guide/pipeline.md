@@ -50,7 +50,7 @@ Stages are the building blocks of pipelines. Create a custom stage by extending 
 ### Basic Stage Template
 
 ```python
-from pali.pipeline import Stage
+from pali import Stage
 
 class MyStage(Stage):
     def __init__(self, name):
@@ -67,21 +67,16 @@ class MyStage(Stage):
 
 ### Stage States
 
-Each stage has a state:
-
-```python
-Stage.WAITING = 0x1      # Waiting to execute
-Stage.RUNNING = 0x1 << 1 # Currently executing
-Stage.PASSED = 0x1 << 2  # Completed successfully
-Stage.FAILED = 0x1 << 3  # Failed with error
-```
+`Stage` defines `WAITING`, `RUNNING`, `PASSED`, and `FAILED`,
+but `Pipeline.run()` does not update stage state. Track progress in
+application-owned attributes or in the shared data if needed.
 
 ### Stage Examples
 
 #### Validation Stage
 
 ```python
-from pali.pipeline import Stage
+from pali import Stage
 
 class ValidateDataStage(Stage):
     def __init__(self):
@@ -93,7 +88,7 @@ class ValidateDataStage(Stage):
         if not isinstance(data, dict):
             raise ValueError("Data must be a dictionary")
         
-        required_keys = ['input', 'config']
+        required_keys = ['numbers']
         for key in required_keys:
             if key not in data:
                 raise KeyError(f"Missing required key: {key}")
@@ -143,13 +138,15 @@ A pipeline combines multiple stages and manages shared data.
 
 ### Basic Pipeline Template
 
+This template uses the stage examples above.
+
 ```python
-from pali.pipeline import Pipeline, Stage
+from pali import Pipeline, Stage
 
 class MyPipeline(Pipeline):
     def __init__(self, data=None):
         stages = [
-            ValidationStage(),
+            ValidateDataStage(),
             ProcessingStage(),
             OutputStage("output.json")
         ]
@@ -158,9 +155,10 @@ class MyPipeline(Pipeline):
 
 ### Pipeline Example
 
+Use the stage classes defined above.
+
 ```python
-from pali.pipeline import Pipeline
-from pali.worker import ThreadPool
+from pali import Pipeline, ThreadPool
 
 # Define stages
 validate_stage = ValidateDataStage()
@@ -175,7 +173,7 @@ pipeline = Pipeline(
 )
 
 # Run pipeline
-pipeline._run()
+pipeline.run()
 
 # Access results
 print(pipeline.data)  # {'numbers': [...], 'processed': [...]}
@@ -189,28 +187,30 @@ Pipelines can be executed by a ThreadPool (since Pipeline extends Task):
 pipelines = [
     Pipeline(
         name=f"Pipeline_{i}",
-        stages=[validate_stage, process_stage, output_stage],
+        stages=[ValidateDataStage(), ProcessingStage(multiplier=3), OutputStage(f"result_{i}.json")],
         data={'numbers': list(range(i*10, (i+1)*10))}
     )
     for i in range(3)
 ]
 
-with worker.ThreadPool(3) as tpool:
+with ThreadPool(3) as tpool:
     for pipeline in pipelines:
         tpool.append_task(pipeline)
 
-# Each pipeline runs on a separate thread
+# Pipelines can run concurrently, up to the pool size
 # Stages within each pipeline run sequentially
 ```
 
 ## Creating Assemblies
 
-An assembly is a collection of related pipelines that run in parallel.
+An assembly submits related pipelines to a thread pool and waits for the queue to drain. It defaults to five workers; pass a positive `max_concurrent_pipelines` to set the worker count.
 
 ### Assembly Template
 
+This template uses the stage classes defined in the assembly example below.
+
 ```python
-from pali.pipeline import Assembly
+from pali import Assembly, Pipeline
 
 class MyAssembly(Assembly):
     def __init__(self):
@@ -227,17 +227,19 @@ class MyAssembly(Assembly):
     
     def create_pipeline(self, name, ip):
         stages = [
-            ValidateServerStage(),
+            ValidateServerStage("Validate"),
             ConfigureServerStage(ip),
-            VerifyServerStage(),
+            VerifyServerStage("Verify"),
         ]
         return Pipeline(name, stages, data={'ip': ip})
 ```
 
 ### Assembly Example
 
+This example simulates server work with print statements; it does not contact the servers.
+
 ```python
-from pali.pipeline import Assembly, Pipeline, Stage
+from pali import Assembly, Pipeline, Stage
 
 # Define stages for server configuration
 class ValidateServerStage(Stage):
@@ -265,9 +267,9 @@ ips = ['192.168.1.10', '192.168.1.11', '192.168.1.12']
 pipelines = []
 for name, ip in zip(servers, ips):
     stages = [
-        ValidateServerStage(),
+        ValidateServerStage("Validate"),
         ConfigureServerStage(ip),
-        VerifyServerStage(),
+        VerifyServerStage("Verify"),
     ]
     pipeline = Pipeline(name, stages, data={'ip': ip})
     pipelines.append(pipeline)
@@ -279,12 +281,12 @@ assembly = Assembly(
 )
 
 # Run assembly (automatically runs pipelines in parallel)
-assembly._run()
+assembly.run()
 ```
 
 ## Stage Ordering
 
-Stages in a pipeline are executed in the order they were added:
+Pipelines iterate the supplied stage sequence in order until it ends or a stage raises. Replace `Stage1`, `Stage2`, and `Stage3` with your own stage classes:
 
 ```python
 stages = [
@@ -294,15 +296,15 @@ stages = [
 ]
 
 pipeline = Pipeline("MyPipeline", stages)
-pipeline._run()
+pipeline.run()
 ```
 
 ## Data Sharing
 
-Pipelines use a data dictionary to share state between stages:
+Pipelines share their `pipeline.data` dictionary between stages. A nonempty supplied dictionary is used by reference; an omitted or empty dictionary is replaced.
 
 ```python
-from pali.pipeline import Pipeline, Stage
+from pali import Pipeline, Stage
 
 class ReadStage(Stage):
     def run(self, data):
@@ -320,11 +322,11 @@ class ModifyStage(Stage):
 
 pipeline = Pipeline(
     "DataPipeline",
-    stages=[ReadStage(), WriteStage(), ModifyStage()],
+    stages=[ReadStage("read"), WriteStage("write"), ModifyStage("modify")],
     data={'value': None}
 )
 
-pipeline._run()
+pipeline.run()
 # Output:
 # Reading: None
 # Wrote: 42
@@ -333,48 +335,40 @@ pipeline._run()
 
 ## Error Handling in Pipelines
 
-If a stage raises an exception, the pipeline stops and logs the error:
+If a stage raises an ordinary exception, the pipeline logs it and skips
+the remaining stages. It does not re-raise the error, return a status,
+or roll back changes already made. Record errors explicitly if callers
+need to tell success from failure:
 
 ```python
-from pali.pipeline import Stage, Pipeline
+from pali import Stage, Pipeline
 
-class FailingStage(Stage):
+class Validate(Stage):
     def run(self, data):
-        raise ValueError("Intentional failure")
+        if not data.get('items'):
+            data['error'] = 'No items supplied'
+            raise ValueError(data['error'])
 
-class NextStage(Stage):
+class Process(Stage):
     def run(self, data):
-        print("This won't execute if FailingStage raises")
+        data['processed'] = True
 
-pipeline = Pipeline(
-    "ErrorPipeline",
-    stages=[FailingStage(), NextStage()]
-)
-
-try:
-    pipeline._run()
-except Exception as e:
-    print(f"Pipeline error: {e}")
+pipeline = Pipeline('Validation', [Validate('validate'), Process('process')])
+pipeline.run()
+assert pipeline.data['error'] == 'No items supplied'
+assert 'processed' not in pipeline.data
 ```
 
-To handle errors gracefully:
-
-```python
-class SafeStage(Stage):
-    def run(self, data):
-        try:
-            # Risky operation
-            pass
-        except Exception as e:
-            # Log and continue
-            data['error'] = str(e)
-            print(f"Error handled: {e}")
-```
+In an assembly, a stage failure stops that pipeline's remaining stages,
+not the other submitted pipelines. This is control-flow isolation only:
+avoid sharing unsynchronized mutable data, stages, or output paths.
 
 ## Real-World Example: ETL Pipeline
 
+Create `input.csv` with `Name,Age` headers before running this example.
+
 ```python
-from pali.pipeline import Pipeline, Stage
+from pali import Pipeline, Stage
 import csv
 import json
 
@@ -417,12 +411,12 @@ pipeline = Pipeline(
     "ETLPipeline",
     stages=[
         ExtractStage("input.csv"),
-        TransformStage(),
+        TransformStage("Transform"),
         LoadStage("output.json")
     ]
 )
 
-pipeline._run()
+pipeline.run()
 ```
 
 ## Performance Considerations
@@ -430,10 +424,10 @@ pipeline._run()
 - **Sequential Stages**: Pipeline stages always run one at a time
 - **Parallel Pipelines**: Use Assembly for multiple pipelines in parallel
 - **Data Dictionary**: Sharing large amounts of data between stages can be memory-intensive
-- **Thread Count**: For Assembly, consider the number of pipelines and available CPU cores
+- **Thread Count**: For Assembly, choose a concurrency limit appropriate to the workload and shared resources
 
 ## Next Steps
 
 - [Thread Pool Guide](thread-pool.md) - Run multiple pipelines in parallel
 - [Tasks Guide](tasks.md) - Learn about individual task units
-- [Examples](../../examples/) - See real pipeline examples
+- [Examples](examples.md) - See another pipeline example

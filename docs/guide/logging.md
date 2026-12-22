@@ -7,17 +7,26 @@ Pali provides a simple logging setup utility that integrates with Python's stand
 Pali's logging system:
 
 - Built on Python's standard `logging` module
-- Configurable log level and format
+- Configurable root log level and a fixed default file format
 - File-based logging with automatic directory creation
 - Per-module log level control
 - Thread-aware logging (includes thread name in logs)
+
+`setup_logging()` sets the root logger level and adds one file handler;
+it does not replace existing handlers or configure console output. The file
+opens in write mode, so the first successful setup in a process truncates an
+existing file. Later calls after success are ignored; configure once at
+startup, before starting threads. Pali does not coordinate logging setup
+across threads or processes or provide rotation or retention. Applications
+with existing logging configuration can use `getLogger()` without calling
+`setup_logging()`. No INI file is read automatically.
 
 ## Basic Setup
 
 ### Simple Setup
 
 ```python
-from pali.logger import setup_logging, getLogger
+from pali import setup_logging, getLogger
 
 # Initialize logging (call once at startup)
 setup_logging()
@@ -36,7 +45,7 @@ log.critical("Critical message")
 ### Custom Configuration
 
 ```python
-from pali.logger import setup_logging, getLogger
+from pali import setup_logging, getLogger
 import logging
 
 # Setup with custom parameters
@@ -58,8 +67,8 @@ From least to most severe:
 import logging
 
 logging.DEBUG       # Detailed information for diagnostics
-logging.INFO        # Confirmation that things are working as expected
-logging.WARNING     # Something unexpected or indicative of a problem (default)
+logging.INFO        # Confirmation that things are working as expected (Pali setup default)
+logging.WARNING     # Something unexpected or indicative of a problem
 logging.ERROR       # A serious problem
 logging.CRITICAL    # A very serious problem
 ```
@@ -67,7 +76,7 @@ logging.CRITICAL    # A very serious problem
 ### Level Examples
 
 ```python
-from pali.logger import getLogger
+from pali import getLogger
 
 log = getLogger(__name__)
 
@@ -99,39 +108,40 @@ log.critical("Configuration is invalid")
 Directory where log files are written. Created automatically if it doesn't exist.
 
 ```python
-from pali.logger import setup_logging
+from pali import setup_logging
 
 setup_logging(log_dir='./logs')           # Relative path
-setup_logging(log_dir='/var/log/pali')    # Absolute path
+
+# Alternatively, on a system where this directory is writable:
+# setup_logging(log_dir='/var/log/pali')    # Absolute path
 ```
 
 Default: `./` (current directory)
 
 ### `log_file`
 
-Name of the log file.
+Name of the log file. Only `log_dir` is created automatically. A file-open failure can leave the root level changed even though setup did not complete.
 
 ```python
-from pali.logger import setup_logging
+from pali import setup_logging
 
 setup_logging(log_file='myapp.log')
-setup_logging(log_file='pali.log')
 ```
 
 Default: `pali.log`
 
 ### `log_level`
 
-Minimum log level to record.
+Root logger level. Explicitly configured named loggers can admit different levels; handler filters still apply.
 
 ```python
-from pali.logger import setup_logging
+from pali import setup_logging
 import logging
 
-setup_logging(log_level=logging.DEBUG)       # Verbose
-setup_logging(log_level=logging.INFO)        # Normal
-setup_logging(log_level=logging.WARNING)     # Warnings and errors only
-setup_logging(log_level=logging.ERROR)       # Errors and critical only
+setup_logging(log_level=logging.DEBUG)       # Choose one level
+# setup_logging(log_level=logging.INFO)      # Normal
+# setup_logging(log_level=logging.WARNING)   # Warnings and above
+# setup_logging(log_level=logging.ERROR)     # Errors and above
 ```
 
 Default: `logging.INFO`
@@ -141,7 +151,7 @@ Default: `logging.INFO`
 Default log format:
 
 ```
-2024-01-15 10:30:45,123::INFO::MainThread::module[0042]::Application started
+2024-01-15 10:30:45,123::INFO::MainThread::module[  42]::Application started
 timestamp::level::thread::module[line]::message
 ```
 
@@ -150,7 +160,7 @@ Fields:
 - `%(levelname)s` - Log level (DEBUG, INFO, WARNING, ERROR, CRITICAL)
 - `%(threadName)s` - Name of the thread
 - `%(module)s` - Module name
-- `%(lineno)s` - Line number
+- `%(lineno)04s` - Line number
 - `%(message)s` - Log message
 
 ## Using Loggers in Your Code
@@ -159,7 +169,7 @@ Fields:
 
 ```python
 # mymodule.py
-from pali.logger import getLogger
+from pali import getLogger
 
 log = getLogger(__name__)
 
@@ -177,7 +187,7 @@ def process_data(data):
 ### Class-Based Logger
 
 ```python
-from pali.logger import getLogger
+from pali import getLogger
 
 class DataProcessor:
     def __init__(self):
@@ -203,7 +213,7 @@ class DataProcessor:
 Set specific log levels for different modules:
 
 ```python
-from pali.logger import setup_logging, set_module_log_level
+from pali import setup_logging, set_module_log_level
 import logging
 
 # Setup general logging
@@ -222,9 +232,9 @@ set_module_log_level('myapp.database', 'DEBUG')
 **File: `main.py`**
 
 ```python
-from pali.logger import setup_logging, getLogger
-from pali.worker import ThreadPool
-from pali.task import Task
+from pali import setup_logging, getLogger
+from pali import ThreadPool
+from pali import Task
 import logging
 import time
 
@@ -266,7 +276,7 @@ def main():
                 log.debug(f"Appending task {t.task_id}")
                 tpool.append_task(t)
         
-        log.info("All tasks completed")
+        log.info("Task queue drained")
         
     except Exception as e:
         log.error(f"Application error: {e}", exc_info=True)
@@ -277,23 +287,18 @@ if __name__ == "__main__":
     log.info("Application finished")
 ```
 
-**Output in `logs/application.log`:**
+**Sample lines in `logs/application.log` (order and thread names vary):**
 
 ```
-2024-01-15 10:30:45,000::INFO::MainThread::main[44]::==================================================
-2024-01-15 10:30:45,001::INFO::MainThread::main[45]::Application started
-2024-01-15 10:30:45,002::INFO::MainThread::main[46]::==================================================
-2024-01-15 10:30:45,003::INFO::MainThread::main[51]::Creating thread pool with 3 threads
-2024-01-15 10:30:45,004::DEBUG::MainThread::main[52]::Appending task 0
-2024-01-15 10:30:45,005::DEBUG::MainThread::main[52]::Appending task 1
-2024-01-15 10:30:45,006::DEBUG::MainThread::main[52]::Appending task 2
-2024-01-15 10:30:45,007::DEBUG::MainThread::main[52]::Appending task 3
-2024-01-15 10:30:45,008::DEBUG::MainThread::main[52]::Appending task 4
-2024-01-15 10:30:45,009::INFO::Thread-1::main[15]::Task 0 started
-2024-01-15 10:30:45,010::INFO::Thread-2::main[15]::Task 1 started
-2024-01-15 10:30:45,011::INFO::Thread-3::main[15]::Task 2 started
-2024-01-15 10:30:45,019::INFO::Thread-1::main[17]::Task 0 completed in 0.0s
-2024-01-15 10:30:45,020::INFO::Thread-1::main[15]::Task 3 started
+2024-01-15 10:30:45,000::INFO::MainThread::main[  44]::==================================================
+2024-01-15 10:30:45,001::INFO::MainThread::main[  45]::Application started
+2024-01-15 10:30:45,002::INFO::MainThread::main[  46]::==================================================
+2024-01-15 10:30:45,003::INFO::MainThread::main[  51]::Creating thread pool with 3 threads
+2024-01-15 10:30:45,009::INFO::Thread-1::main[  15]::Task 0 started
+2024-01-15 10:30:45,010::INFO::Thread-2::main[  15]::Task 1 started
+2024-01-15 10:30:45,011::INFO::Thread-3::main[  15]::Task 2 started
+2024-01-15 10:30:45,019::INFO::Thread-1::main[  17]::Task 0 completed in 0.0s
+2024-01-15 10:30:45,020::INFO::Thread-1::main[  15]::Task 3 started
 ```
 
 ## Best Practices
@@ -344,12 +349,13 @@ except Exception as e:
 
 ```python
 # main.py - Initialize once at startup
-from pali.logger import setup_logging
+import logging
+from pali import setup_logging
 
-setup_logging(log_dir='./logs', log_level='INFO')
+setup_logging(log_dir='./logs', log_level=logging.INFO)
 
 # All other modules
-from pali.logger import getLogger
+from pali import getLogger
 
 log = getLogger(__name__)
 ```
@@ -369,41 +375,27 @@ log.info(f"Processing item {item_id}")
 
 ### Logs Not Being Written
 
-1. Check that log directory exists or is writable:
-   ```python
-   import os
-   log_dir = './logs'
-   os.makedirs(log_dir, exist_ok=True)
-   ```
-
-2. Verify setup_logging() is called:
-   ```python
-   from pali.logger import setup_logging
-   setup_logging()  # Call once at startup
-   ```
-
-3. Check log level:
-   ```python
-   import logging
-   setup_logging(log_level=logging.DEBUG)  # DEBUG shows everything
-   ```
+Check that setup was called and that the process can write to the
+destination. Check the effective level on the emitting logger and any
+handler filters. To change the root level after setup, use the standard
+`logging.getLogger().setLevel(...)` API, not another setup call.
 
 ### Only Seeing Some Log Levels
 
 ```python
-from pali.logger import setup_logging
+from pali import setup_logging
 import logging
 
-# Increase verbosity
+# Choose a root level before the first setup
 setup_logging(log_level=logging.DEBUG)
 
 # Or set specific module levels
-from pali.logger import set_module_log_level
+from pali import set_module_log_level
 set_module_log_level('myapp', 'DEBUG')
 ```
 
 ## Next Steps
 
-- [Configuration Guide](configuration.md) - Configure logging via config files
+- [Configuration Guide](configuration.md) - Read application settings from config files
 - [Thread Pool Guide](thread-pool.md) - Use logging with thread pools
 - [A/B Testing Guide](ab-testing.md) - Log A/B testing events

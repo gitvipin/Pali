@@ -1,6 +1,6 @@
 # Best Practices for Pali
 
-This guide covers recommended patterns and practices for building robust applications with Pali.
+These patterns build on the [Tasks Guide](tasks.md) and [Thread Pool Guide](thread-pool.md). Snippets use application-defined tasks, stages, and operations; import `Task`, `ThreadPool`, and `Stage` from `pali`.
 
 ## Task Design
 
@@ -8,7 +8,7 @@ This guide covers recommended patterns and practices for building robust applica
 
 - **Create self-contained tasks** with all needed data in `__init__`
   ```python
-  class MyTask(task.Task):
+  class MyTask(Task):
       def __init__(self, user_id, email):
           super(MyTask, self).__init__()
           self.user_id = user_id
@@ -22,10 +22,11 @@ This guide covers recommended patterns and practices for building robust applica
       self.success = True
   ```
 
-- **Use context manager** (`with` statement) for ThreadPool
+- **Use the context manager** (`with` statement) for ThreadPool
   ```python
-  with worker.ThreadPool(8) as tpool:
-      # tasks are automatically cleaned up
+  with ThreadPool(8) as tpool:
+      tpool.append_task(MyTask(user_id, email))
+  # Exiting drains the queue; it does not join all workers.
   ```
 
 - **Handle exceptions in `_run()` method**
@@ -39,7 +40,8 @@ This guide covers recommended patterns and practices for building robust applica
 
 - **Log important operations** for debugging and monitoring
   ```python
-  from pali import logger
+  from pali import getLogger
+  logger = getLogger(__name__)
   logger.info(f"Processing user {self.user_id}")
   ```
 
@@ -58,7 +60,7 @@ This guide covers recommended patterns and practices for building robust applica
   task._run(some_argument)
   
   # Right - pass everything in __init__
-  task._run()  # uses self.data from __init__
+  task.run()  # uses self.data from __init__
   ```
 
 - **Don't share mutable state between tasks without synchronization**
@@ -68,7 +70,7 @@ This guide covers recommended patterns and practices for building robust applica
   tasks = [MyTask(shared_list) for _ in range(10)]
   
   # Right - use immutable or thread-safe patterns
-  tasks = [MyTask(list_copy) for _ in range(10)]
+  tasks = [MyTask(shared_list.copy()) for _ in range(10)]
   ```
 
 - **Don't return values from `_run()`**
@@ -82,44 +84,34 @@ This guide covers recommended patterns and practices for building robust applica
       self.result = compute_result()
   ```
 
-- **Don't create threads manually**
-  ```python
-  # Wrong
-  import threading
-  t = threading.Thread(target=self.work)
-  
-  # Right - use ThreadPool
-  tpool.append_task(MyTask())
-  ```
+- **Use a pool for queued work** rather than creating a thread for each task.
 
 - **Don't forget to call `close()` if not using context manager**
   ```python
   # If not using 'with' statement, must cleanup
-  tpool = worker.ThreadPool(8)
-  # ... add tasks ...
-  tpool.close()
+  tpool = ThreadPool(8)
+  tpool.start()
+  try:
+      # Submit tasks here.
+      pass
+  finally:
+      tpool.close()
   ```
 
 ## ThreadPool Configuration
 
 ### Thread Count Selection
 
-- **I/O-bound tasks** (network, file, database): Use 10-100+ threads depending on I/O latency
-- **CPU-bound tasks** (computation): Use number of available CPU cores
-- **Mixed workload**: Start with CPU cores and adjust based on profiling
-
-```python
-import multiprocessing
-cpu_count = multiprocessing.cpu_count()
-tpool = worker.ThreadPool(cpu_count)  # CPU-bound
-```
+Choose a thread count based on measured throughput and resource limits.
+Threads are useful for overlapping I/O. For pure Python computation on
+GIL-enabled CPython, adding threads does not generally make it faster.
 
 ### Queue Size Management
 
 - **Default**: 3000 tasks
 - **For large batch processing**: Increase queue size
   ```python
-  tpool = worker.ThreadPool(8, max_queue_size=10000)
+  tpool = ThreadPool(8, max_queue_size=10000)
   ```
 - **Monitor queue depth** to detect bottlenecks
 
@@ -128,8 +120,10 @@ tpool = worker.ThreadPool(cpu_count)  # CPU-bound
 ### Production Deployments
 
 ```python
-from pali import logger
-logger.set_level('WARNING')  # or ERROR
+import logging
+from pali import setup_logging
+
+setup_logging(log_level=logging.WARNING)  # At application startup
 ```
 
 Use `WARNING` or `ERROR` levels to reduce I/O overhead and storage.
@@ -137,17 +131,25 @@ Use `WARNING` or `ERROR` levels to reduce I/O overhead and storage.
 ### Development and Debugging
 
 ```python
-logger.set_level('DEBUG')  # or INFO
+import logging
+from pali import setup_logging
+
+setup_logging(log_level=logging.DEBUG)  # An alternative initial setup
 ```
 
 Use `INFO` for normal development, `DEBUG` for detailed tracing.
 
 ## Error Handling
 
-Always check task status after execution:
+Check application-defined results and errors after the queue drains. The
+pool does not set task state or report success. This example assumes each
+task has an `id` and records any failure on `error` inside `_run()`:
 
 ```python
-with worker.ThreadPool(8) as tpool:
+from pali import ThreadPool, getLogger
+
+logger = getLogger(__name__)
+with ThreadPool(8) as tpool:
     for task in tasks:
         tpool.append_task(task)
 
@@ -192,7 +194,7 @@ for i in range(0, len(all_items), batch_size):
     batch = all_items[i:i+batch_size]
     tasks = [MyTask(item) for item in batch]
     
-    with worker.ThreadPool(8) as tpool:
+    with ThreadPool(8) as tpool:
         for task in tasks:
             tpool.append_task(task)
 ```
@@ -201,7 +203,7 @@ for i in range(0, len(all_items), batch_size):
 
 ### Stage Independence
 
-Keep pipeline stages independent and focused:
+Keep each stage focused on one operation and make its input and output keys explicit:
 
 ```python
 class ExtractStage(Stage):
@@ -215,7 +217,7 @@ class TransformStage(Stage):
 
 ### Error Propagation
 
-Handle and log errors appropriately:
+Catch and log a recoverable error if later stages should continue. Otherwise record the failure and raise to stop this pipeline:
 
 ```python
 class MyStage(Stage):
@@ -224,7 +226,8 @@ class MyStage(Stage):
             data['result'] = self.process(data)
         except Exception as e:
             data['error'] = str(e)
-            logger.error(f"Stage failed: {e}")
+            logger.exception("Stage failed")
+            raise
 ```
 
 ---

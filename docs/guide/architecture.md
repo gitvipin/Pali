@@ -19,9 +19,9 @@ Task Queue → Worker Threads → Task Execution
 ### How It Works
 1. Tasks are added to a queue
 2. Available worker threads pick up tasks from the queue
-3. Each worker executes the task's `_run()` method
-4. Results are stored as task attributes
-5. Main thread can retrieve results after tasks complete
+3. Each worker calls the task's `run()` method, which calls `_run()` for a standard task
+4. Task code can store results and errors as attributes
+5. After the pool drains, callers can inspect those attributes
 
 **Best for:** I/O-bound operations (network requests, file I/O, database queries), batch processing, and concurrent task execution.
 
@@ -59,11 +59,11 @@ Assembly (manages multiple pipelines in parallel)
 
 ### How It Works
 1. Multiple independent pipelines run concurrently
-2. Each pipeline has its own data context
-3. Pipelines can be monitored and controlled independently
+2. Give each pipeline its own stages and data to avoid sharing mutable state
+3. A stage failure stops its pipeline without cancelling other pipelines
 4. Useful for processing multiple items through same workflow
 
-**Best for:** Processing multiple independent workflows, multi-tenant processing, distributed data handling.
+**Best for:** Processing multiple independent workflows, independent in-process batch workflows.
 
 ## Choosing the Right Model
 
@@ -78,19 +78,25 @@ Assembly (manages multiple pipelines in parallel)
 
 ### ThreadPool
 - **Thread Overhead**: Fixed number of threads created once
-- **Scalability**: Scales with number of available cores and I/O concurrency
-- **Memory**: Minimal per-task overhead
+- **Scalability**: Can overlap I/O; speedup depends on the workload and interpreter
+- **Memory**: Queued tasks and their data remain in memory
 
 ### Pipeline
 - **Execution**: Linear, predictable
 - **Memory**: Single data dictionary shared across stages
-- **Speed**: Limited by slowest stage
+- **Speed**: Runtime includes work from every executed stage
 
 ### Assembly
 - **Concurrency**: Multiple pipelines process independently
-- **Resource**: Scales with available CPU and memory
+- **Resource**: Limited by the worker count and available resources
 - **Complexity**: Higher management overhead
 
 ---
+
+For new code, prefer top-level public imports such as
+`from pali import Task, Pipeline, ConfigManager, Parameter`. Many legacy
+paths still work, but module aliases shadow some subpackage exports:
+`from pali.task import Pipeline` and `from pali.config import Parameter`
+are not supported import forms in this checkout.
 
 For examples of these patterns in action, see [Application Examples](examples.md).

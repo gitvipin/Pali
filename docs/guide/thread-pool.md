@@ -11,17 +11,26 @@ A ThreadPool maintains a queue of tasks and assigns them to available worker thr
 - **ThreadPool**: Manages the pool of worker threads
 - **WorkerThread**: Individual thread that executes tasks
 - **Task Queue**: Queue that holds pending tasks
-- **Finished Queue**: Queue that holds completed tasks
 
 ## Creating a Thread Pool
 
 ### Basic Usage
 
 ```python
-from pali import worker
+from pali import ThreadPool
+
+# Given task1 and task2, each with a run() method:
+tpool = ThreadPool(4)
+tpool.start()
+try:
+    tpool.append_task(task1)
+    tpool.append_task(task2)
+finally:
+    tpool.close()
+```
 
 # Create a thread pool with 4 worker threads
-tpool = worker.ThreadPool(4)
+tpool = ThreadPool(4)
 
 # Add tasks
 tpool.append_task(task1)
@@ -33,14 +42,14 @@ tpool.close()
 
 ### Using Context Manager (Recommended)
 
-The context manager automatically starts and stops the thread pool:
+The context manager calls `start()` on entry and `close()` on exit:
 
 ```python
-from pali import worker
+from pali import ThreadPool
 
 tasks = [MyTask(i) for i in range(10)]
 
-with worker.ThreadPool(4) as tpool:
+with ThreadPool(4) as tpool:
     for task in tasks:
         tpool.append_task(task)
 # Pool is automatically closed here
@@ -48,17 +57,17 @@ with worker.ThreadPool(4) as tpool:
 
 ## ThreadPool Parameters
 
-### `max_threads` (required)
+### `max_threads` (optional)
 
-The number of worker threads to create.
+The number of worker threads to create (default: 10).
 
 ```python
 # Single-threaded processing
-with worker.ThreadPool(1) as tpool:
+with ThreadPool(1) as tpool:
     pass
 
 # Multi-threaded processing
-with worker.ThreadPool(10) as tpool:
+with ThreadPool(10) as tpool:
     pass
 ```
 
@@ -68,15 +77,15 @@ with worker.ThreadPool(10) as tpool:
 - System memory available
 
 **Guidelines:**
-- **I/O-bound tasks** (network, database): Can use many threads (10-100+)
-- **CPU-bound tasks**: Use number of CPU cores
+- **I/O-bound tasks** (network, database): Tune concurrency against latency and service limits.
+- **CPU-bound Python code**: On GIL-enabled CPython, more threads do not generally speed up pure Python computation.
 
 ### `max_queue_size` (optional)
 
 Maximum number of tasks that can be queued at once (default: 3000).
 
 ```python
-with worker.ThreadPool(4, max_queue_size=5000) as tpool:
+with ThreadPool(4, max_queue_size=5000) as tpool:
     pass
 ```
 
@@ -85,11 +94,11 @@ with worker.ThreadPool(4, max_queue_size=5000) as tpool:
 Enable debug logging for detailed thread activity (default: False).
 
 ```python
-with worker.ThreadPool(4, verbose=True) as tpool:
+with ThreadPool(4, verbose=True) as tpool:
     pass
 ```
 
-This will log thread operations like popping/pushing tasks.
+This will log thread operations such as taking tasks from the queue.
 
 ## ThreadPool Interface
 
@@ -101,21 +110,20 @@ Add a task to the thread pool for processing.
 tpool.append_task(my_task)
 ```
 
-Tasks are processed in FIFO order (first in, first out).
+Submission blocks when the queue is full. Workers dequeue in FIFO order,
+but execution and completion order may differ.
 
 ### `close()`
 
-Wait for all pending tasks to complete and stop all worker threads.
-
-```python
-tpool.close()
-```
-
-**Important**: This blocks until all tasks are finished. Don't call it while tasks are still being added.
+Waits for queue accounting to drain, then requests that daemon workers
+stop. It does not join them or wake an idle worker blocked on a queue read.
+It does not cancel running work. Start the pool before submitting work,
+stop submitting before closing, and do not reuse the same workers after
+close. Closing can block indefinitely if unprocessed work cannot drain.
 
 ### `remaining()`
 
-Get the approximate number of pending (unfinished) tasks.
+Get the approximate number of queued tasks, excluding work already dequeued by workers.
 
 ```python
 pending = tpool.remaining()
@@ -124,11 +132,9 @@ print(f"Tasks waiting: {pending}")
 
 ### `finished()`
 
-Get the number of completed tasks.
-
-```python
-done = tpool.finished()
-```
+Returns the size of the finished queue. The built-in workers do not add
+anything to that queue, so this is normally zero even after tasks run.
+Keep task references and record results or errors on each task instead.
 
 ### `get_workers()`
 
@@ -141,23 +147,11 @@ print(f"Number of workers: {len(workers)}")
 
 ## Task Lifecycle
 
-When you append a task to the thread pool, it goes through this lifecycle:
+Workers invoke each task’s `run()` method. The base `Task` starts in
+`NEW`; neither the pool nor `Task.run()` updates its state. Pool exit
+means the queue was drained, not that every task succeeded. See the
+[Tasks Guide](tasks.md#task-lifecycle).
 
-1. **NEW** - Task created
-2. **READY** - Task added to queue
-3. **RUNNING** - Worker thread executing `_run()` method
-4. **FINISHED** - Task execution completed (success or failure)
-
-Access task state:
-
-```python
-class MyTask(task.Task):
-    pass
-
-t = MyTask()
-print(t.state)  # Task.NEW
-
-tpool.append_task(t)
 # ... in worker thread ...
 # t.state becomes Task.READY
 # t.state becomes Task.RUNNING
@@ -169,9 +163,9 @@ tpool.append_task(t)
 ### Processing a Large Batch
 
 ```python
-from pali import worker, task
+from pali import ThreadPool, Task
 
-class ProcessFileTask(task.Task):
+class ProcessFileTask(Task):
     def __init__(self, filename):
         super(ProcessFileTask, self).__init__()
         self.filename = filename
@@ -185,7 +179,7 @@ class ProcessFileTask(task.Task):
 files = [f"file_{i}.txt" for i in range(100)]
 tasks = [ProcessFileTask(f) for f in files]
 
-with worker.ThreadPool(8) as tpool:
+with ThreadPool(8) as tpool:
     for t in tasks:
         tpool.append_task(t)
 
@@ -197,9 +191,9 @@ results = [t.result for t in tasks]
 
 ```python
 import time
-from pali import worker, task
+from pali import ThreadPool, Task
 
-class ConsumerTask(task.Task):
+class ConsumerTask(Task):
     def __init__(self, job_id):
         super(ConsumerTask, self).__init__()
         self.job_id = job_id
@@ -209,7 +203,7 @@ class ConsumerTask(task.Task):
         time.sleep(1)  # Simulate work
         self.status = "complete"
 
-with worker.ThreadPool(4) as tpool:
+with ThreadPool(4) as tpool:
     # Add tasks as they become available
     for i in range(20):
         tpool.append_task(ConsumerTask(i))
@@ -222,64 +216,53 @@ print(f"All done! Final pending: {tpool.remaining()}")
 
 ### Waiting for Specific Tasks
 
-```python
-with worker.ThreadPool(4) as tpool:
-    tasks = [MyTask(i) for i in range(10)]
-    
-    for t in tasks:
-        tpool.append_task(t)
-    
-    # Wait for all to complete
-    while tpool.remaining() > 0:
-        print(f"Waiting... {tpool.remaining()} tasks left")
-        time.sleep(1)
-```
+Use an application-owned completion signal (such as a `threading.Event`
+set in a task’s `finally` block) if you need to wait for one task before
+the pool closes. `remaining() == 0` does not mean all work has finished.
 
 ## Error Handling
 
-Exceptions in tasks are caught by the worker thread and logged. The pool continues processing other tasks.
+The base `Task.run()` suppresses ordinary exceptions from `_run()`
+without logging them. The worker logs ordinary exceptions that escape a
+custom `run()` method and continues processing other work. To make failures
+visible to the caller, catch and store them in `_run()`:
 
 ```python
-class FailingTask(task.Task):
-    def _run(self):
-        raise ValueError("Oops!")
+from pali import Task, ThreadPool
 
-tasks = [FailingTask(), MyTask()]
-
-with worker.ThreadPool(2) as tpool:
-    for t in tasks:
-        tpool.append_task(t)
-    # Pool catches the ValueError and logs it
-    # Other tasks continue processing
-```
-
-To handle task-specific errors, use try-except in your `_run()` method:
-
-```python
-class SafeTask(task.Task):
-    def __init__(self, data):
-        super(SafeTask, self).__init__()
-        self.data = data
+class DivideTask(Task):
+    def __init__(self, divisor):
+        super().__init__()
+        self.divisor = divisor
+        self.result = None
         self.error = None
-    
+
     def _run(self):
         try:
-            # Do risky work
-            result = 1 / self.data
-        except Exception as e:
-            self.error = e
+            self.result = 1 / self.divisor
+        except ZeroDivisionError as error:
+            self.error = error
+
+tasks = [DivideTask(2), DivideTask(0)]
+with ThreadPool(2) as pool:
+    for task in tasks:
+        pool.append_task(task)
+
+assert tasks[0].result == 0.5
+assert isinstance(tasks[1].error, ZeroDivisionError)
 ```
 
 ## Performance Tuning
 
 ### Thread Count
 
-```python
-import multiprocessing
+Start with a small pool and measure throughput for the workload. Threads
+can overlap blocking I/O, but also consume memory and can overload a
+shared downstream service.
 
 # Use all CPU cores
 num_cores = multiprocessing.cpu_count()
-with worker.ThreadPool(num_cores) as tpool:
+with ThreadPool(num_cores) as tpool:
     pass
 ```
 
@@ -288,36 +271,23 @@ with worker.ThreadPool(num_cores) as tpool:
 For very large batches, increase queue size:
 
 ```python
-with worker.ThreadPool(8, max_queue_size=10000) as tpool:
+with ThreadPool(8, max_queue_size=10000) as tpool:
     # Can queue 10,000 tasks
     pass
 ```
 
 ### Monitoring
 
-```python
-import time
-
-with worker.ThreadPool(4) as tpool:
-    # Add tasks...
-    for t in tasks:
-        tpool.append_task(t)
-    
-    # Monitor progress
-    start = time.time()
-    while tpool.remaining() > 0:
-        elapsed = time.time() - start
-        rate = (len(tasks) - tpool.remaining()) / elapsed
-        print(f"Rate: {rate:.1f} tasks/sec, Remaining: {tpool.remaining()}")
-        time.sleep(1)
-```
+Use `remaining()` as an approximate backlog measure, not a completion
+count or throughput metric. Track successful and failed work separately
+in your application.
 
 ## Advanced Topics
 
 ### Manual Thread Control
 
 ```python
-tpool = worker.ThreadPool(4)
+tpool = ThreadPool(4)
 tpool.start()
 
 # Add tasks...
@@ -332,10 +302,13 @@ tpool.close()
 
 ### Custom Worker Threads
 
-You can access individual worker threads for advanced use cases, but this is rarely needed. Most users should use the standard ThreadPool interface.
+Use the pool interface for normal operation. `WorkerPool` itself supplies
+queues and bookkeeping but does not create or start workers. A worker’s
+`stop()`/`disable()` sets a flag, not a pause or cancellation operation;
+`enable()` clears it but cannot restart an exited Python thread.
 
 ## Next Steps
 
 - [Tasks Guide](tasks.md) - Learn how to create custom tasks
 - [Pipelines Guide](pipeline.md) - Use pipelines for complex workflows
-- [Examples](../../examples/) - See real-world examples
+- [Examples](examples.md) - See application patterns and script limitations

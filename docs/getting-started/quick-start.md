@@ -24,9 +24,8 @@ class GreetingTask(Task):
         self.greeting = None
     
     def _run(self):
-        # This method is called by the thread pool
+        # Task.run() calls this method
         self.greeting = f"Hello, {self.name}!"
-        print(self.greeting)
 ```
 
 ### Step 3: Create Tasks and Process with Thread Pool
@@ -118,7 +117,7 @@ Expected output:
 
 - [Thread Pool](../guide/thread-pool.md) - Learn more about configuring and using thread pools
 - [Tasks](../guide/tasks.md) - Understand task lifecycle and advanced task features
-- [Examples](../../examples/) - Browse more example scripts
+- [Examples](../guide/examples.md) - Browse runnable patterns and notes on the example scripts
 
 ## Common Questions
 
@@ -126,19 +125,21 @@ Expected output:
 No! The ThreadPool handles all thread creation and management for you.
 
 **Q: What if I don't use a context manager (`with` statement)?**
-You can, but you'll need to manually stop the pool:
+You can, but you'll need to start the pool before submitting work and close it afterward (using the tasks from above):
 
 ```python
 from pali import ThreadPool
 
 tpool = ThreadPool(3)
-for t in tasks:
-    tpool.append_task(t)
-# ... do work ...
-tpool.stop()  # Cleanup
+tpool.start()
+try:
+    for t in tasks:
+        tpool.append_task(t)
+finally:
+    tpool.close()
 ```
 
-Using `with` is recommended as it handles cleanup automatically.
+Using `with` calls `start()` and `close()` for you. Closing drains submitted work but does not join all worker threads.
 
 **Q: Can I use Pali with Python 2?**
 
@@ -149,14 +150,14 @@ release and cannot install the Python 3 wheel. See the
 ## Troubleshooting
 
 **ImportError: No module named pali**
-Make sure you've installed Pali: `pip install pali`
+Make sure you've installed Pali: `python -m pip install pali`
 
-**AttributeError: 'Task' object has no attribute '_run'**
-Every task must implement the `_run()` method. This is where the work happens.
+**My task produced no result**
+Implement `_run()` in your subclass and store its result on the task. The base `Task.run()` suppresses ordinary exceptions; record errors inside `_run()` if callers need to distinguish failure from success.
 
-**My tasks aren't running in parallel**
+**My tasks aren't running concurrently**
 - Make sure you're using multiple threads: `ThreadPool(num_threads)` where num_threads > 1
-- Tasks run in parallel only when the thread pool is processing them
+- Without a context manager, call `start()` before submitting tasks
 - Each thread picks up the next available task from the queue
 
 For more help, check [Thread Pool Guide](../guide/thread-pool.md) or open an issue on [GitHub](https://github.com/gitvipin/pali/issues).
