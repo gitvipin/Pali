@@ -5,12 +5,20 @@ All notable changes to Pali are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — planned 1.2.0
+## [1.2.0] — pending publication
+
+The final planned 1.x maintenance release focuses on packaging, development
+infrastructure, and documentation. It includes no intentional runtime behavior
+changes or public API retirements and does not address the runtime defects
+recorded in the engineering assessment.
 
 ### Changed
-- Build packages with setuptools via `pyproject.toml` and declare the MIT license using SPDX metadata.
-- Run all three test groups via `sh tests.sh`, with optional coverage and Ubuntu GitHub Actions regression and package validation.
-- Build and check distributions locally by default; uploads require an explicit TestPyPI or PyPI target.
+- Align the license file, documentation, and SPDX package metadata on MIT.
+- Build distributions with modern setuptools via `pyproject.toml` and derive package metadata and `pali.__version__` from `pali/_version.py`.
+- Keep tests and examples in the source distribution but out of the wheel; exclude bytecode caches from both.
+- Run all three regression groups through `sh tests.sh`, with optional coverage via `sh tests.sh --coverage`.
+- Run regression tests on CPython 3.9–3.14 and validate distributions in GitHub Actions on Ubuntu.
+- Build in an isolated temporary location and run strict distribution checks by default. Uploads require an explicit target, and production PyPI requires interactive confirmation.
 
 ### Fixed
 - Correct installation, API and example documentation to match current behavior and distinguish test evidence from compatibility policy.
@@ -170,6 +178,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## Version History
+
+### 1.2.0
+- Final planned 1.x packaging, development infrastructure, and documentation maintenance release.
 
 ### 1.1.0
 - Package reorganization into subpackages, top-level imports, expanded test coverage, and documentation improvements

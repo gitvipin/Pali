@@ -1,9 +1,24 @@
-Release 1.2.0 (planned; not yet released)
+Release 1.2.0 (pending publication)
 --------
-Final 1.x release preparation: setuptools/pyproject.toml packaging,
-MIT license metadata, a unified local regression runner, Ubuntu CI,
-explicit local publishing commands, and corrected usage documentation.
-The version in pali/_version.py remains 1.1.0 until the release is cut.
+The final planned 1.x maintenance release focuses on packaging, development
+infrastructure, and documentation. It includes no intentional runtime behavior
+changes or public API retirements. Previously documented runtime defects are
+not addressed by this release.
+
+- Align the license file, documentation, and SPDX package metadata on MIT.
+- Use modern setuptools packaging via pyproject.toml, with pali/_version.py
+  as the single source for package metadata and pali.__version__.
+- Include tests and examples in the source distribution, not the wheel,
+  and exclude bytecode caches from both.
+- Run core, documentation example, and import regression tests through
+  sh tests.sh, with optional coverage via sh tests.sh --coverage.
+- Run regression tests on CPython 3.9–3.14 and validate distributions in
+  GitHub Actions on Ubuntu.
+- Build in an isolated temporary location and check distributions strictly
+  by default. Uploads require an explicit target; production PyPI also
+  requires interactive confirmation.
+- Correct installation instructions, API guidance, and usage examples to
+  match current behavior.
 
 Packaging compatibility (final 1.x)
 - Building or installing from a checkout or source distribution now requires
