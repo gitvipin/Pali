@@ -71,6 +71,15 @@ class TestImportCompatibility(unittest.TestCase):
         self.assertIsNotNone(setup_logging)
         self.assertIsNotNone(set_module_log_level)
 
+    def test_cleanup_logging_exports(self):
+        import pali
+        from pali import utils
+        from pali.logger import cleanup_logging
+
+        for package in (pali, utils):
+            self.assertIn('cleanup_logging', package.__all__)
+            self.assertIs(package.cleanup_logging, cleanup_logging)
+
     def test_old_import_threadpool(self):
         '''Test old import style: from pali.worker import ThreadPool'''
         from pali.worker import ThreadPool

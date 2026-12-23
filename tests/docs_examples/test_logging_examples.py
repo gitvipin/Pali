@@ -12,8 +12,7 @@ import tempfile
 import time
 import unittest
 
-from pali import logger as pali_logger
-from pali.logger import getLogger, set_module_log_level, setup_logging
+from pali.logger import cleanup_logging, getLogger, set_module_log_level, setup_logging
 from pali.task import Task
 from pali.worker import ThreadPool
 
@@ -21,13 +20,9 @@ from pali.worker import ThreadPool
 class TestLoggingGuideExamples(unittest.TestCase):
     """Test examples from docs/guide/logging.md."""
 
-    def tearDown(self):
-        root_logger = logging.getLogger()
-        for handler in list(root_logger.handlers):
-            root_logger.removeHandler(handler)
-            handler.close()
-        root_logger.setLevel(logging.WARNING)
-        pali_logger.LOG_SETUP_DONE = False
+    def setUp(self):
+        module_logger = getLogger(__name__)
+        self.addCleanup(module_logger.setLevel, module_logger.level)
 
     def _create_temp_log_dir(self):
         return tempfile.mkdtemp(prefix='pali-logging-test-')
@@ -46,13 +41,11 @@ class TestLoggingGuideExamples(unittest.TestCase):
             log.info("Application started")
             log.debug("Debug message")
 
-            for handler in logging.getLogger().handlers:
-                handler.flush()
-
             contents = self._read_log_file(log_dir, 'pali.log')
             self.assertIn('Application started', contents)
             self.assertIn('Debug message', contents)
         finally:
+            cleanup_logging()
             shutil.rmtree(log_dir, ignore_errors=True)
 
     def test_set_module_log_level_affects_logger(self):
@@ -66,12 +59,11 @@ class TestLoggingGuideExamples(unittest.TestCase):
             self.assertEqual(module_logger.level, logging.DEBUG)
 
             module_logger.debug('Debug message')
-            for handler in logging.getLogger().handlers:
-                handler.flush()
 
             contents = self._read_log_file(log_dir, 'pali.log')
             self.assertIn('Debug message', contents)
         finally:
+            cleanup_logging()
             shutil.rmtree(log_dir, ignore_errors=True)
 
     def test_complete_logging_example_writes_task_messages(self):
@@ -107,8 +99,6 @@ class TestLoggingGuideExamples(unittest.TestCase):
 
             log.info('All tasks completed')
 
-            for handler in logging.getLogger().handlers:
-                handler.flush()
 
             contents = self._read_log_file(log_dir, 'application.log')
             self.assertIn('Application started', contents)
@@ -117,6 +107,7 @@ class TestLoggingGuideExamples(unittest.TestCase):
             self.assertIn('All tasks completed', contents)
             self.assertTrue(all(task_obj.completed for task_obj in tasks))
         finally:
+            cleanup_logging()
             shutil.rmtree(log_dir, ignore_errors=True)
 
 

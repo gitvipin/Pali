@@ -11,7 +11,7 @@ from pali.task.pipeline import Pipeline, Assembly, Stage
 from pali.config.config import ConfigManager, get_param, get_config_manager
 from pali.config.params import Parameter, DistType
 from pali.utils.bbuffer import ProducerConsumer
-from pali.utils.logger import getLogger, setup_logging, set_module_log_level
+from pali.utils.logger import cleanup_logging, getLogger, setup_logging, set_module_log_level
 from pali.threading.thread import Thread, ThreadTaskLoop
 
 # Expose subpackages for module-level imports
@@ -50,7 +50,7 @@ __all__ = [
     'Parameter', 'DistType',
     'ProducerConsumer',
     # Logger functions
-    'getLogger', 'setup_logging', 'set_module_log_level',
+    'getLogger', 'setup_logging', 'set_module_log_level', 'cleanup_logging',
     # Utilities
     'Thread', 'ThreadTaskLoop',
     # Subpackages for backward compatibility
