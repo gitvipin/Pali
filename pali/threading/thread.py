@@ -6,7 +6,6 @@ This module :
 
 import threading
 
-from pali.common import PYTHON_2, PYTHON_3
 import pali.utils.logger as logger
 
 log = logger.getLogger(__name__)
@@ -22,16 +21,9 @@ class Thread(threading.Thread):
     """
 
     def __init__(self, daemon=True, *args, **kwargs):
-        # 'daemon' attribute on Thread object is accepted in constructor
-        # argument from Python 3 onwards only. In Python 2, it was not
-        # accepted as argument but was rather set as attribute on object.
-        if PYTHON_3:
-            kwargs['daemon'] = daemon
+        kwargs["daemon"] = daemon
 
         super(Thread, self).__init__(*args, **kwargs)
-
-        if PYTHON_2:
-            self.daemon = daemon
 
 
 class ThreadTaskLoop(object):

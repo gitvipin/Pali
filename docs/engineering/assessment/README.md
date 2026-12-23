@@ -5,6 +5,8 @@
 > packaging, test discovery, and CI; see the [installation guide](../../getting-started/installation.md)
 > and [contributing guide](../../getting-started/contributing.md) for the
 > current release workflow. The original findings are preserved below.
+> See [Pali 2.0 migration](../../MIGRATION_2.0.md#assessment-disposition)
+> and [Known Issues](../../KNOWN_ISSUES.md) for current disposition.
 
 
 **Draft — Awaiting Human Review**

@@ -10,7 +10,7 @@ This test module ensures that:
 '''
 
 import unittest
-import sys
+from importlib import import_module
 
 
 class TestImportCompatibility(unittest.TestCase):
@@ -198,11 +198,23 @@ class TestWorkerPoolVariants(unittest.TestCase):
         self.assertIsNotNone(Thread)
         self.assertIsNotNone(ThreadTaskLoop)
 
-    def test_console_import(self):
-        '''Test Console utility import'''
-        from pali import Console
-        self.assertIsNotNone(Console)
-        self.assertEqual(Console.__name__, 'Console')
+
+class TestRetiredImports(unittest.TestCase):
+    def test_console_not_exported(self):
+        import pali
+        from pali import utils
+
+        for package in (pali, utils):
+            with self.subTest(package=package.__name__):
+                self.assertFalse(hasattr(package, 'Console'))
+                self.assertNotIn('Console', package.__all__)
+
+    def test_retired_modules_not_importable(self):
+        for name in ('pali.console', 'pali.utils.console', 'pali.threading.parallel'):
+            with self.subTest(module=name):
+                with self.assertRaises(ModuleNotFoundError) as error:
+                    import_module(name)
+                self.assertEqual(error.exception.name, name)
 
 
 class TestParameterVariants(unittest.TestCase):

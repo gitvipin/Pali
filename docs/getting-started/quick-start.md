@@ -141,11 +141,10 @@ finally:
 
 Using `with` calls `start()` and `close()` for you. Closing drains submitted work but does not join all worker threads.
 
-**Q: Can I use Pali with Python 2?**
+**Q: What Python version does Pali 2.0 require?**
 
-Python 2 was historically advertised but was not verified for the final 1.x
-release and cannot install the Python 3 wheel. See the
-[installation guide](installation.md) for runtime validation and build requirements.
+Python 3.10 or later. See the [installation guide](installation.md) for CI
+targets and the [migration guide](../MIGRATION_2.0.md) for upgrade guidance.
 
 ## Troubleshooting
 

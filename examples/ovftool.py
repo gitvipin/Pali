@@ -11,7 +11,6 @@ to be picked up.
 '''
 
 import subprocess
-import pipes
 
 
 from src import logger

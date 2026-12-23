@@ -12,7 +12,6 @@ from pali.config.config import ConfigManager, get_param, get_config_manager
 from pali.config.params import Parameter, DistType
 from pali.utils.bbuffer import ProducerConsumer
 from pali.utils.logger import getLogger, setup_logging, set_module_log_level
-from pali.utils.console import Console
 from pali.threading.thread import Thread, ThreadTaskLoop
 
 # Expose subpackages for module-level imports
@@ -32,7 +31,6 @@ import pali.config.config
 import pali.config.params
 import pali.utils.bbuffer
 import pali.utils.logger
-import pali.utils.console
 
 sys.modules['pali.worker'] = sys.modules['pali.threading.worker']
 sys.modules['pali.thread'] = sys.modules['pali.threading.thread']
@@ -42,7 +40,6 @@ sys.modules['pali.config'] = sys.modules['pali.config.config']
 sys.modules['pali.params'] = sys.modules['pali.config.params']
 sys.modules['pali.bbuffer'] = sys.modules['pali.utils.bbuffer']
 sys.modules['pali.logger'] = sys.modules['pali.utils.logger']
-sys.modules['pali.console'] = sys.modules['pali.utils.console']
 
 __all__ = [
     # Core classes
@@ -55,7 +52,6 @@ __all__ = [
     # Logger functions
     'getLogger', 'setup_logging', 'set_module_log_level',
     # Utilities
-    'Console',
     'Thread', 'ThreadTaskLoop',
     # Subpackages for backward compatibility
     'threading', 'task', 'config', 'utils',

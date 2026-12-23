@@ -4,6 +4,7 @@ Some general purpose utilities.
 '''
 
 import platform
+import queue
 
 PYTHON_VER = platform.python_version()
 
@@ -14,11 +15,3 @@ system = platform.system()
 IS_WINDOWS = system == 'Windows'
 IS_LINUX = system == 'Linux'
 IS_MAC = system == 'Darwin'
-
-if PYTHON_2:
-    import Queue as queue
-elif PYTHON_3:
-    import queue as queue
-
-
-queue = queue

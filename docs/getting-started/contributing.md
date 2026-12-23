@@ -98,7 +98,7 @@ the `pali` package. There is no minimum coverage requirement.
 
 The [CI workflow](../../.github/workflows/ci.yml) runs on Ubuntu for pushes to
 `master`, pull requests targeting `master`, and manual dispatch. It runs the
-same regression suite on Python 3.9 through 3.14, with a coverage summary on
+same regression suite on Python 3.10 through 3.14, with a coverage summary on
 3.13. The matrix lists test targets, not a runtime compatibility guarantee.
 
 A separate Python 3.13 job builds and validates the source distribution and
@@ -110,7 +110,7 @@ development-only tools and does not publish packages.
 
 [pyproject.toml](../../pyproject.toml) declares the setuptools build backend
 and reads the package version from `__version__` in
-[pali/_version.py](../../pali/_version.py). Use Python 3.9 or later for source
+[pali/_version.py](../../pali/_version.py). Use Python 3.10 or later for source
 builds, and a Python version supported by the versions of the development
 tools you install.
 

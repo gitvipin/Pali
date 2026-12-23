@@ -159,19 +159,9 @@ an earlier callback may still be active.
 
 ## Other Utilities and Legacy Scripts
 
-- **Console:** `from pali import Console` works, but `Console.run_command()`
-  fails before launching because it calls missing `common.is_windows()`.
-  Even if that check were fixed, the positive-timeout path invokes
-  helper methods with incompatible arguments. Process control and
-  cross-platform behavior are not verified.
-- **Executor helper:** `pali.threading.parallel.ThreadPool` is a separate
-  function, not the task pool. Importing it reads `THREAD_POOL_CONCURRENCY`
-  via the configuration singleton (which requires its configuration file).
-  If using the configured value, register it as an integer before import:
-  an unregistered INI value is a string. The function accepts
-  `(callable, identifier, args, kwargs)` entries and returns successful
-  results keyed by identifier. `blocking=False` returns `None` but still
-  waits for executor shutdown.
+For the retired command runner and executor helper, see the
+[Pali 2.0 migration guide](../MIGRATION_2.0.md).
+
 - **Shared utilities:** `pali.common` exposes the standard queue module
   and platform flags; those flags do not imply tested platform support.
   `pali.constants` contains defaults used by configuration and logging,
