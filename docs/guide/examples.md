@@ -135,7 +135,7 @@ print(f"Avg duration: {sum(t.duration for t in tasks) / len(tasks):.2f}s")
 [bbuffer.py](../../examples/bbuffer.py) demonstrates a named
 `ProducerConsumer` subclass and a custom `ThreadTaskLoop`. From the
 repository root, run `python -B -m examples.bbuffer` in a checkout (it
-writes or truncates `pali.log` in the current directory). The buffer
+appends to `pali.log` in the current directory). The buffer
 producer waits one second per iteration; the consumer waits two seconds
 and logs records. The separate timestamp producer is a daemon and the
 script does not explicitly stop it.

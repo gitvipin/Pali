@@ -92,6 +92,27 @@ every older runtime.
 
 See the [Configuration Guide](guide/configuration.md) for examples.
 
+## Logging corrections
+
+- File setup appends to existing logs, including when rotation is enabled.
+  Applications that intentionally need a fresh log must manage that policy
+  themselves. The default destination, level and message format are unchanged.
+- Failed setup now preserves the previous logger configuration and allows a
+  retry. Directory and file errors propagate; directory creation no longer
+  prints failures to stdout. Created directories or files may remain.
+- Invalid levels now raise Python logging's `ValueError` (unrecognized name)
+  or `TypeError` (wrong type), not `AssertionError` for module levels.
+  `NOTSET` and integer zero are no longer rejected or replaced by INFO.
+  Omit the setup level to use INFO instead of passing `None`.
+- The first successful setup still wins, now independently for root and each
+  named logger. Use `cleanup_logging(name=...)` instead of resetting the old
+  internal setup flag or removing root handlers. Independently configured
+  named loggers stop propagation to ancestors until cleanup restores it,
+  unless the application has changed the setting.
+
+See the [Logging Guide](guide/logging.md) for the public API, console and
+rotating-file examples, and the limits of process-local coordination.
+
 ## Assessment disposition
 
 The historical [v1.1.0 assessment](engineering/assessment/README.md) remains

@@ -32,7 +32,7 @@ Start with [Quick Start](docs/getting-started/quick-start.md) to see how fast it
 
 ### Micro-Examples
 
-**File logging** — Standardized application logging:
+**[Logging](docs/guide/logging.md)** — Standard Python logging, with file output by default:
 ```python
 from pali import setup_logging, getLogger
 

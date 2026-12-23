@@ -4,22 +4,11 @@ Pali provides a simple logging setup utility that integrates with Python's stand
 
 ## Overview
 
-Pali's logging system:
-
-- Built on Python's standard `logging` module
-- Configurable root log level and a fixed default file format
-- File-based logging with automatic directory creation
-- Per-module log level control
-- Thread-aware logging (includes thread name in logs)
-
-`setup_logging()` sets the root logger level and adds one file handler;
-it does not replace existing handlers or configure console output. The file
-opens in write mode, so the first successful setup in a process truncates an
-existing file. Later calls after success are ignored; configure once at
-startup, before starting threads. Pali does not coordinate logging setup
-across threads or processes or provide rotation or retention. Applications
-with existing logging configuration can use `getLogger()` without calling
-`setup_logging()`. No INI file is read automatically.
+Pali is a convenience layer for Python's standard logging library. One call
+can create directories and configure destinations, formatting and rotation.
+`getLogger()` returns the same standard logger as `logging.getLogger()`.
+Use it with application-managed logging without calling setup. Pali does not
+read an INI file automatically.
 
 ## Basic Setup
 
@@ -101,50 +90,84 @@ log.critical("Out of memory!")
 log.critical("Configuration is invalid")
 ```
 
-## Setup Parameters
+## Public API
 
-### `log_dir`
+```python
+setup_logging(log_dir=None, log_file=None, log_level=logging.INFO, *,
+              name=None, console=False, file=True, max_bytes=0,
+              backup_count=0, log_format=None, date_format=None)
+getLogger(module_name)
+set_module_log_level(module_name, log_level)
+cleanup_logging(name=None)
+```
 
-Directory where log files are written. Created automatically if it doesn't exist.
+The original three setup arguments can still be passed positionally. By default,
+setup configures root at INFO and appends to `./pali.log`. For file output,
+Pali creates the file's parent directories as needed, including nested
+directories. Console-only setup ignores the path arguments.
+
+| Options | Destination |
+| --- | --- |
+| `console=False, file=True` (default) | File |
+| `console=True, file=False` | Standard error |
+| `console=True, file=True` | Both |
+| `console=False, file=False` | Invalid |
+
+### Named and console-only logging
+
+```python
+from pali import cleanup_logging, getLogger, setup_logging
+
+setup_logging(name="myapp", log_level="DEBUG", console=True, file=False)
+getLogger("myapp.worker").debug("Worker started")
+cleanup_logging(name="myapp")
+```
+
+Omit `name` (or pass `None`) to configure root. Named setup leaves root alone
+and disables propagation at the configured logger so records handled there
+are not also sent to its ancestors. Children still follow Python's hierarchy:
+with `NOTSET` they inherit the effective level, and their records propagate
+unless disabled lower in the hierarchy. Existing handlers stay attached.
+
+### Size-based rotation
 
 ```python
 from pali import setup_logging
 
-setup_logging(log_dir='./logs')           # Relative path
-
-# Alternatively, on a system where this directory is writable:
-# setup_logging(log_dir='/var/log/pali')    # Absolute path
+setup_logging(log_dir="./logs", log_file="myapp.log",
+              max_bytes=10 * 1024 * 1024, backup_count=5)
 ```
 
-Default: `./` (current directory)
+Both values must be positive integers to enable rotation, or both zero for
+an ordinary file handler. Rotation requires file output. Python's
+`RotatingFileHandler` rolls over near the byte threshold and retains up to
+`backup_count` backups (`myapp.log.1` is the newest). Both handlers append at
+setup; rotation can subsequently move and discard older files according to
+retention. The threshold is not an absolute storage quota. The standard
+rotating handler is not safe for uncoordinated multiprocess rotation.
 
-### `log_file`
+### Setup, failure and cleanup
 
-Name of the log file. Only `log_dir` is created automatically. A file-open failure can leave the root level changed even though setup did not complete.
+The first successful setup wins for each logger. Repeated calls for that
+logger are ignored until `cleanup_logging()` (or
+`cleanup_logging(name="myapp")` for a named logger). Pali serializes setup
+and cleanup within the process, not arbitrary external logger mutations.
+This does not make configuration changes atomic to threads emitting records.
+Configure at startup and coordinate cleanup with writers when uninterrupted
+logging matters. Pali does not provide cross-process coordination.
 
-```python
-from pali import setup_logging
+Initialization errors propagate. Failed setup leaves the previous level,
+propagation and handlers unchanged and can be retried. Newly created
+directories or files may remain. Cleanup detaches, flushes and closes
+only the selected logger's Pali-created handlers, and restores settings
+that still match the values Pali set. Settings subsequently changed to
+different values are left alone; assigning the same value externally is
+indistinguishable from Pali's own assignment. Repeated cleanup is safe
+and allows reinitialization.
 
-setup_logging(log_file='myapp.log')
-```
-
-Default: `pali.log`
-
-### `log_level`
-
-Root logger level. Explicitly configured named loggers can admit different levels; handler filters still apply.
-
-```python
-from pali import setup_logging
-import logging
-
-setup_logging(log_level=logging.DEBUG)       # Choose one level
-# setup_logging(log_level=logging.INFO)      # Normal
-# setup_logging(log_level=logging.WARNING)   # Warnings and above
-# setup_logging(log_level=logging.ERROR)     # Errors and above
-```
-
-Default: `logging.INFO`
+Applications own permissions, ownership, path security, cross-process
+coordination, sensitive information and logging failure policy. Use native
+handlers directly for specialized logging needs.
 
 ## Log Format
 
@@ -162,6 +185,20 @@ Fields:
 - `%(module)s` - Module name
 - `%(lineno)04s` - Line number
 - `%(message)s` - Log message
+
+Use standard percent-style fields and a custom timestamp format on either
+or both Pali-owned destinations:
+
+```python
+from pali import setup_logging
+
+setup_logging(console=True, file=True,
+              log_format="%(asctime)s %(levelname)s %(name)s %(message)s",
+              date_format="%Y-%m-%d %H:%M:%S")
+```
+
+Pali uses standard `Formatter` validation. Fields supplied through `extra`,
+for example, still need to be present when a record is formatted.
 
 ## Using Loggers in Your Code
 
@@ -226,6 +263,13 @@ set_module_log_level('urllib3', 'WARNING')   # Don't log urllib3 debug info
 # Increase verbosity for your own modules
 set_module_log_level('myapp.database', 'DEBUG')
 ```
+
+Both level APIs accept standard integers, names such as `"DEBUG"` and
+`"WARN"`, and valid custom levels accepted by Python. Set a module to
+`"NOTSET"` (or zero) to restore inheritance. At root, `NOTSET` means no
+minimum logger level. Pali-owned handlers leave their thresholds at
+`NOTSET`, so a child set explicitly to DEBUG can log through a root at INFO.
+External handler thresholds and filters are unchanged.
 
 ## Complete Example
 
