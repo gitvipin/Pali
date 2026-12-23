@@ -5,6 +5,13 @@ All notable changes to Pali are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Changed
+- Separate release regression tests, package building, distribution validation,
+  and uploads. TestPyPI and production PyPI reuse the same checked distributions
+  without rebuilding. See the [local release workflow](getting-started/contributing.md#building-and-publishing-distributions).
+
 ## [1.2.0] — pending publication
 
 The final planned 1.x maintenance release focuses on packaging, development
