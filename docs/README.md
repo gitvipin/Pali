@@ -22,6 +22,8 @@ Pali is a lightweight, zero-dependency foundation library for Python application
 - [Application Examples](guide/examples.md) - Real-world usage patterns
 - [Architecture](guide/architecture.md) - System design and core concepts
 - [Best Practices](guide/best-practices.md) - Recommended patterns and optimization
+- [Pali 2.0 Migration](MIGRATION_2.0.md) - Planned breaking changes and replacements
+- [Known Issues](KNOWN_ISSUES.md) - Deferred findings and workarounds
 
 ---
 

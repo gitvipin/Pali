@@ -1,4 +1,18 @@
-Release 1.2.0 (pending publication)
+Release 2.0.0
+-------------
+Pali now requires Python 3.10 or later. Console and the optional parallel
+executor helper are retired; the primary task-based pools and workflow
+APIs remain available. ConfigManager now supports optional files and
+in-memory configuration and evaluates registered fallbacks only when
+needed. Logging appends by default and supports named loggers, console
+and file output, rotation, and explicit cleanup. The local publishing
+workflow builds once and validates artifact provenance and integrity
+before any upload.
+
+See docs/CHANGELOG.md for the full release entry, docs/MIGRATION_2.0.md
+for upgrading from 1.x, and docs/KNOWN_ISSUES.md for retained limitations.
+
+Release 1.2.0 (historical)
 --------
 The final planned 1.x maintenance release focuses on packaging, development
 infrastructure, and documentation. It includes no intentional runtime behavior

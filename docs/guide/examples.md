@@ -135,7 +135,7 @@ print(f"Avg duration: {sum(t.duration for t in tasks) / len(tasks):.2f}s")
 [bbuffer.py](../../examples/bbuffer.py) demonstrates a named
 `ProducerConsumer` subclass and a custom `ThreadTaskLoop`. From the
 repository root, run `python -B -m examples.bbuffer` in a checkout (it
-writes or truncates `pali.log` in the current directory). The buffer
+appends to `pali.log` in the current directory). The buffer
 producer waits one second per iteration; the consumer waits two seconds
 and logs records. The separate timestamp producer is a daemon and the
 script does not explicitly stop it.
@@ -159,25 +159,15 @@ an earlier callback may still be active.
 
 ## Other Utilities and Legacy Scripts
 
-- **Console:** `from pali import Console` works, but `Console.run_command()`
-  fails before launching because it calls missing `common.is_windows()`.
-  Even if that check were fixed, the positive-timeout path invokes
-  helper methods with incompatible arguments. Process control and
-  cross-platform behavior are not verified.
-- **Executor helper:** `pali.threading.parallel.ThreadPool` is a separate
-  function, not the task pool. Importing it reads `THREAD_POOL_CONCURRENCY`
-  via the configuration singleton (which requires its configuration file).
-  If using the configured value, register it as an integer before import:
-  an unregistered INI value is a string. The function accepts
-  `(callable, identifier, args, kwargs)` entries and returns successful
-  results keyed by identifier. `blocking=False` returns `None` but still
-  waits for executor shutdown.
+For the retired command runner and executor helper, see the
+[Pali 2.0 migration guide](../MIGRATION_2.0.md).
+
 - **Shared utilities:** `pali.common` exposes the standard queue module
   and platform flags; those flags do not imply tested platform support.
   `pali.constants` contains defaults used by configuration and logging,
   not a separate configuration service.
 - **Legacy examples:** [party.py](../../examples/party.py),
   [stock.py](../../examples/stock.py), and [ovftool.py](../../examples/ovftool.py)
-  import the old `src` package and are not runnable as shipped. The stock
-  and OVF scripts also depend on external services or tools. Use the
-  examples above for current imports and patterns.
+  use installed Pali imports. The stock script also requires `requests`
+  and an external data service. The OVF script requires an external tool
+  and is not an example of secure deployment or credential handling.

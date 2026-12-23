@@ -8,6 +8,12 @@ Define reusable, application-independent infrastructure for Python CLI utilities
 
 The specification is independent of Pali's current classes, public signatures, module structure, architecture and historical decisions, and of any one consumer's architecture. A requirement does not establish that Pali should implement it.
 
+## Engineering principles
+
+- Pali owns reusable application infrastructure; applications own their domain logic, policies, and workflows.
+- Prefer the Python standard library over custom implementations. Avoid speculative abstractions and unnecessary infrastructure.
+- Evolve shared capabilities based on real application requirements without unnecessarily delaying application releases.
+
 ## Document index and inventory
 
 | Document | Source inventory | Essential | Useful | Later | Total |

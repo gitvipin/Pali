@@ -4,18 +4,13 @@ This guide covers all the ways to install Pali.
 
 ## Requirements
 
+Pali 2.0 requires Python 3.10 or later for both wheel installs and source
+builds. The package declares this minimum as `Requires-Python: >=3.10`.
 The [GitHub Actions workflow](../../.github/workflows/ci.yml) targets CPython
-3.9, 3.10, 3.11, 3.12, 3.13, and 3.14 on Ubuntu. Separately, local
-release-infrastructure validation passed the regression suite on each of
-these versions on Linux (two tests were skipped in each run). This does
-not establish successful hosted CI runs or support for other platforms.
+3.10–3.14 on Ubuntu; that matrix does not certify other platforms.
 
-Pali historically advertised Python 2.7+ and Python 3.4+. Python 2 and
-Python 3.4–3.8 were not revalidated. Legacy compatibility code remains in
-place; the final 1.x package declares no explicit runtime Python minimum
-(`Requires-Python`). Setting a formal runtime minimum is deferred to 2.0.0.
-
-The installation commands below use pip.
+See the [Pali 2.0 migration guide](../MIGRATION_2.0.md) if you are upgrading
+from 1.x. The installation commands below use pip.
 
 ## Install from PyPI (Recommended)
 
@@ -29,11 +24,9 @@ python -m pip install pali
 
 If you prefer to install from source or want the latest development version:
 
-Building or installing from a checkout or source distribution requires Python
-3.9+ for the setuptools build tooling specified in
-[pyproject.toml](../../pyproject.toml). This is not a Pali runtime minimum.
-Installing a compatible prebuilt wheel does not run the build backend. The
-wheel is built with the `py3-none-any` tag and cannot be installed on Python 2.
+A source build uses the setuptools backend specified in
+[pyproject.toml](../../pyproject.toml). Installing a compatible prebuilt
+wheel does not run the build backend.
 
 ### Using git
 
@@ -77,7 +70,7 @@ Make sure Pali is installed by running `python -m pip install pali` or `python -
 
 ### Can't install from source
 
-Use Python 3.9+ and a pip version that supports isolated builds from
+Use Python 3.10+ and a pip version that supports isolated builds from
 `pyproject.toml`. Pip installs the build backend in an isolated environment.
 
 ## Getting Help

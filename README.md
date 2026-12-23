@@ -32,7 +32,7 @@ Start with [Quick Start](docs/getting-started/quick-start.md) to see how fast it
 
 ### Micro-Examples
 
-**File logging** — Standardized application logging:
+**[Logging](docs/guide/logging.md)** — Standard Python logging, with file output by default:
 ```python
 from pali import setup_logging, getLogger
 
@@ -139,12 +139,14 @@ results = [t.result for t in tasks]
 
 - **[Getting Started](docs/getting-started/installation.md)** - Installation and quick start
 - **[Full Documentation](docs/README.md)** - Usage guides and API examples
+- **[Pali 2.0 Migration](docs/MIGRATION_2.0.md)** - Planned breaking changes
+- **[Known Issues](docs/KNOWN_ISSUES.md)** - Retained limitations and workarounds
 - **[GitHub](https://github.com/gitvipin/pali)** - Source code and issues
 
 ## Requirements
 
-- The regression suite passed on CPython 3.9–3.14 on Linux during release-infrastructure validation. This is test evidence, not a formal runtime support policy.
-- Building or installing from source requires Python 3.9+ for the build tooling. This is not a runtime minimum. See the [installation guide](docs/getting-started/installation.md).
+- Pali 2.0 requires Python 3.10+. CI targets CPython 3.10–3.14 on Ubuntu.
+- See the [installation guide](docs/getting-started/installation.md) for source and wheel requirements.
 - No third-party runtime dependencies are declared.
 
 ## Contributing

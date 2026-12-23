@@ -29,17 +29,6 @@ finally:
     tpool.close()
 ```
 
-# Create a thread pool with 4 worker threads
-tpool = ThreadPool(4)
-
-# Add tasks
-tpool.append_task(task1)
-tpool.append_task(task2)
-
-# Don't forget to stop the pool!
-tpool.close()
-```
-
 ### Using Context Manager (Recommended)
 
 The context manager calls `start()` on entry and `close()` on exit:
@@ -152,12 +141,6 @@ Workers invoke each task’s `run()` method. The base `Task` starts in
 means the queue was drained, not that every task succeeded. See the
 [Tasks Guide](tasks.md#task-lifecycle).
 
-# ... in worker thread ...
-# t.state becomes Task.READY
-# t.state becomes Task.RUNNING
-# t.state becomes Task.FINISHED
-```
-
 ## Common Patterns
 
 ### Processing a Large Batch
@@ -260,9 +243,10 @@ Start with a small pool and measure throughput for the workload. Threads
 can overlap blocking I/O, but also consume memory and can overload a
 shared downstream service.
 
-# Use all CPU cores
-num_cores = multiprocessing.cpu_count()
-with ThreadPool(num_cores) as tpool:
+```python
+from pali import ThreadPool
+
+with ThreadPool(4) as tpool:
     pass
 ```
 

@@ -10,7 +10,7 @@ This test module ensures that:
 '''
 
 import unittest
-import sys
+from importlib import import_module
 
 
 class TestImportCompatibility(unittest.TestCase):
@@ -70,6 +70,15 @@ class TestImportCompatibility(unittest.TestCase):
         self.assertIsNotNone(getLogger)
         self.assertIsNotNone(setup_logging)
         self.assertIsNotNone(set_module_log_level)
+
+    def test_cleanup_logging_exports(self):
+        import pali
+        from pali import utils
+        from pali.logger import cleanup_logging
+
+        for package in (pali, utils):
+            self.assertIn('cleanup_logging', package.__all__)
+            self.assertIs(package.cleanup_logging, cleanup_logging)
 
     def test_old_import_threadpool(self):
         '''Test old import style: from pali.worker import ThreadPool'''
@@ -198,11 +207,23 @@ class TestWorkerPoolVariants(unittest.TestCase):
         self.assertIsNotNone(Thread)
         self.assertIsNotNone(ThreadTaskLoop)
 
-    def test_console_import(self):
-        '''Test Console utility import'''
-        from pali import Console
-        self.assertIsNotNone(Console)
-        self.assertEqual(Console.__name__, 'Console')
+
+class TestRetiredImports(unittest.TestCase):
+    def test_console_not_exported(self):
+        import pali
+        from pali import utils
+
+        for package in (pali, utils):
+            with self.subTest(package=package.__name__):
+                self.assertFalse(hasattr(package, 'Console'))
+                self.assertNotIn('Console', package.__all__)
+
+    def test_retired_modules_not_importable(self):
+        for name in ('pali.console', 'pali.utils.console', 'pali.threading.parallel'):
+            with self.subTest(module=name):
+                with self.assertRaises(ModuleNotFoundError) as error:
+                    import_module(name)
+                self.assertEqual(error.exception.name, name)
 
 
 class TestParameterVariants(unittest.TestCase):

@@ -6,7 +6,6 @@ Configurations are defined in an .ini file based format.
 '''
 
 import configparser
-import os
 import threading
 
 from pali import constants as constants
@@ -22,37 +21,58 @@ log = getLogger(__name__)
 
 class ConfigManager(configparser.ConfigParser):
 
-    def __init__(self, config_file_path=None, param_vals=None):
+    def __init__(self, config_file_path=None, param_vals=None, *, required=True):
+        """Load a required or optional INI file, or start in memory.
+
+        With no path, required mode uses the system default; optional mode
+        does not open a file. Only a missing file is ignored in optional mode.
+        """
         super(ConfigManager, self).__init__()
 
-        self.config_file_path = config_file_path or constants.CONFIG_FILE_PATH
-        assert os.path.exists(self.config_file_path), "Invalid Config file path"
+        if config_file_path is None and required:
+            config_file_path = constants.CONFIG_FILE_PATH
+        self.config_file_path = config_file_path
 
         self._section = constants.CONFIG_DEFAULT_SECTION
 
-        self.params = param_vals or params.PARAMS if constants.CONFIG_USE_PARAMS else {}
+        self.params = {}
+        if constants.CONFIG_USE_PARAMS:
+            self.params = params.PARAMS if param_vals is None else param_vals
 
         setattr(self, "optionxform", str)   # Read in case sensitive manner
 
-        self.read(self.config_file_path)
+        if self.config_file_path is not None:
+            try:
+                config_file = open(self.config_file_path)
+            except FileNotFoundError:
+                if required:
+                    raise
+            else:
+                with config_file:
+                    self.read_file(config_file)
 
-    def read(self, config_path=None):
+    def read(self, filenames=None, *, encoding=None, config_path=None):
+        """Merge files and return the names successfully read.
+
+        With no filenames, read the constructor path, or return [] for an
+        in-memory manager. config_path is the legacy name for filenames.
         """
-        Reads config file.
-        Also copies common config section in all other sections.
-        """
-        # determing file to read config from. param has precedence as it can
-        # be used to override existing params.
-        cfg_file = config_path or self.config_file_path
-        super(ConfigManager, self).read(cfg_file)
+        if config_path is not None:
+            if filenames is not None:
+                raise TypeError("Specify either filenames or config_path, not both")
+            filenames = config_path
+        if filenames is None:
+            filenames = self.config_file_path
+        if filenames is None:
+            return []
+        return super().read(filenames, encoding=encoding)
 
     def set_section(self, section):
         """
         Changes the current section.
         """
-        if self.section == section:
-            return
-        assert section in self.sections(), "Invalid section : %s" % section
+        if section not in self:
+            raise configparser.NoSectionError(section)
         self._section = section
 
     @property
@@ -79,8 +99,11 @@ class ConfigManager(configparser.ConfigParser):
             return self[_section].get(param, val)
 
         param_obj = self.params[param]
-        mapping = self.get_type_mapping(param_obj.val_type)
-        return getattr(self[_section], mapping)(param, param_obj.get_val())
+        config_section = self[_section]
+        getter = getattr(config_section, self.get_type_mapping(param_obj.val_type))
+        if param in config_section:
+            return getter(param)
+        return param_obj.get_val()
 
     def set_param(self, param, val, section=None):
         _section = section or self.section

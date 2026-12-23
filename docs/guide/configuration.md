@@ -57,23 +57,23 @@ cfg = ConfigManager('config/pali.cfg')  # Independent parser
 shared_cfg = get_config_manager('config/pali.cfg')  # Process-wide convenience instance
 ```
 
-Both use `/etc/pali/pali.cfg` by default. The constructor asserts that the path
-exists. The first successful `get_config_manager()` call fixes the singleton’s
-initial file; later calls return the same object regardless of the path passed.
-The lock guards initialization, not subsequent reads, writes, or section changes.
+Without a path, both use `/etc/pali/pali.cfg` by default. The first successful
+`get_config_manager()` call fixes the singleton’s initial file; later calls
+return the same object regardless of the path passed. The lock guards
+initialization, not subsequent reads, writes, or section changes.
 
-# Load from default location
-cfg = ConfigManager()
+Direct instances accept a keyword-only `required` flag:
 
-# Load from custom location
-cfg = ConfigManager(config_file_path='/path/to/config.cfg')
-
-# Load with parameter values
-cfg = ConfigManager(
-    config_file_path='config/pali.cfg',
-    param_vals={'key': 'value'}
-)
+```python
+required_cfg = ConfigManager()  # Requires /etc/pali/pali.cfg
+optional_cfg = ConfigManager("config/pali.cfg", required=False)
+memory_cfg = ConfigManager(required=False)  # No default file access
 ```
+
+A missing required file raises `FileNotFoundError`; an optional path ignores
+only a missing file. An unreadable file raises its I/O error (for example,
+`PermissionError`), and malformed INI raises a `configparser.Error` subclass.
+Initialization never creates or writes configuration files or directories.
 
 ### Reading Configuration
 
@@ -112,25 +112,54 @@ log_level = cfg.get('DEFAULT', 'log_level')
 
 `get(section, option)` always takes an explicit section. The active section
 starts at `DEFAULT` and only affects `get_param()` and `set_param()`.
-After switching to a named section, use `section='DEFAULT'` to read defaults
-with `get_param()`: `set_section('DEFAULT')` asserts because `DEFAULT` is
-not included in `sections()`. Option and section names are case-sensitive.
-`[DEFAULT]` is inherited; `[COMMON]` is an ordinary section.
+Call `set_section("DEFAULT")` to switch back. Invalid section names raise
+`configparser.NoSectionError` without changing the active section. Explicit
+section lookups do not change the active section. Option and section names
+are case-sensitive. `[DEFAULT]` supplies inherited values unless a section
+overrides them; `[COMMON]` is an ordinary section. As in ConfigParser,
+`"DEFAULT" in cfg` is true even though `sections()` omits it.
 
 `set_param()` changes the in-memory parser and expects a string value.
-`read(path)` merges another file into the same parser and returns `None`;
-options that disappear from the file can remain in memory. Use a fresh
-manager for a fresh read.
 
-# Set the active section
-cfg.set_section('DATABASE')
+## Loading defaults, overrides, and serialized configuration
 
-# Get value from active section
-host = cfg.get('DATABASE', 'host')
+Load application defaults first with `read_dict()`, then merge user settings.
+Later values override matching keys; untouched defaults remain available.
 
-# Get from active section (shorthand)
-# cfg.get('host')  # This will use the active section
+```python
+from io import StringIO
+from pali import ConfigManager
+
+cfg = ConfigManager(required=False, param_vals={})
+cfg.read_dict({
+    "preferences": {"confirm_discard": True},
+    "logging": {"verbose": False},
+})
+cfg.read_string("[preferences]\nconfirm_discard = false\n")
+cfg.read_file(StringIO("[logging]\nverbose = true\n"))
+assert cfg.getboolean("preferences", "confirm_discard") is False
+assert cfg.getboolean("logging", "verbose") is True
+
+output = StringIO()
+cfg.write(output)
+restored = ConfigManager(required=False, param_vals={})
+restored.read_string(output.getvalue())
+assert restored.getboolean("preferences", "confirm_discard") is False
 ```
+
+`read(filenames, encoding="utf-8")` accepts a filename, a path-like object, or
+an iterable of filenames. It returns the names successfully read and skips
+files it cannot open, including missing files, as ConfigParser does.
+`read()` without filenames uses the constructor path if set, or returns `[]`
+for an in-memory manager. Repeated reads merge; deleting a key from a file
+does not remove it from an existing parser. Use a fresh manager when you
+need replacement rather than a merge.
+
+Malformed INI raises a parsing exception; invalid typed values raise
+`ValueError` when converted. `write()` serializes values and sections, not
+original comments or formatting. Applications own secure file I/O, atomic
+persistence, permissions, locking, validation beyond parsing and type
+conversion, and recovery decisions.
 
 ## Configuration File Format
 
@@ -239,30 +268,17 @@ assert cfg.get_param('port', section='API') == 3306  # Registered fallback
 ```
 
 With parameter support enabled (the default), omitting `param_vals` or
-passing an empty mapping uses the global registry populated by
-`params.add_param()`. A nonempty mapping must contain `Parameter` objects,
-not raw values, and is used by reference, not merged with the registry.
-Register parameters at startup, before concurrent access.
+passing `None` uses the live global registry populated by `params.add_param()`.
+A supplied dictionary, including an empty one, is used by reference and is
+not merged with the global registry. Its entries must be `Parameter` objects,
+not raw values. Use separate dictionaries to isolate managers, or pass the
+same dictionary to share registrations intentionally. Register parameters
+at startup, before concurrent access.
 
-The registered fallback is evaluated eagerly: an enabled variant advances
-even when the INI supplies the returned value, and an empty enabled variant
-list can raise `StopIteration` before the INI value is returned.
-
-# Define parameters
-params.add_param('db_host', 'localhost', str)
-params.add_param('db_port', 5432, int)
-
-# Create ConfigManager with parameters
-param_vals = {
-    'db_host': params.get_param('db_host'),
-    'db_port': params.get_param('db_port'),
-}
-
-cfg = ConfigManager(
-    config_file_path='config/pali.cfg',
-    param_vals=param_vals
-)
-```
+Only a missing effective value evaluates the registered fallback. An INI
+value (including zero, false, or an empty string) does not consume a variant.
+If a fallback is necessary, enabled variants still cycle in registration
+order; an empty enabled variant list still raises `StopIteration`.
 
 ## Example: Complete Configuration
 
@@ -425,7 +441,7 @@ db_password = os.getenv('DB_PASSWORD')
 
 # Avoid - storing secrets in config files
 # [DATABASE]
-# ```
+```
 
 ### 5. Validate Configuration at Startup
 

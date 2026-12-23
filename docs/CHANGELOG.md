@@ -5,6 +5,64 @@ All notable changes to Pali are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0]
+
+### Highlights
+- Pali now requires Python 3.10 or later. The primary `ThreadPool`,
+  `WorkerPool`, `WorkerThread`, `Task`, `Pipeline`, and `Assembly` APIs
+  are retained, along with existing import aliases for retained APIs.
+
+### Breaking changes
+- Removed obsolete Python 2 compatibility branches, `Console` and its
+  modules, and the optional `pali.threading.parallel` executor helper.
+
+### New capabilities
+- Start an independent `ConfigManager` in memory or load an optional INI
+  file. Use standard ConfigParser workflows with `read_dict`, `read_string`,
+  `read_file` and `write`. Existing typed `Parameter` fallbacks and dynamic
+  value selection remain available.
+- Configure the root logger or named loggers with console output, file
+  output, or both. File logging supports size-based rotation and backup
+  retention. Set message and timestamp formats and per-module levels,
+  including `NOTSET`, and use `cleanup_logging` to release Pali's handlers.
+
+### Bug fixes
+- Configured values no longer consume registered fallback variants.
+  `DEFAULT` works as a section and supplies inherited values. An explicit
+  empty registry no longer falls back to the global registry.
+- `ConfigManager.read` accepts paths or iterables of paths and optional
+  encoding, and returns the filenames successfully read. Initialization
+  surfaces file and parsing errors; optional initialization ignores only
+  missing files.
+- Log files append rather than truncate. Setup is serialized and
+  idempotent per logger; failed setup restores logger state and can be
+  retried. Parent directories are created as needed.
+
+### Release engineering improvements
+- Run regression tests, package builds and strict distribution validation
+  independently. The local workflow builds once from a committed snapshot,
+  records provenance and SHA-256 checksums, and rejects stale or modified
+  artifacts. TestPyPI and production uploads reuse the checked artifacts,
+  can be retried independently, and require explicit confirmation for
+  production. See the [publishing guide](getting-started/contributing.md#building-and-publishing-distributions).
+
+### Documentation improvements
+- Updated installation, configuration, logging and migration guidance and
+  corrected examples to use installed-package imports.
+
+### Known limitations
+- Shared-file logging and rotation are not coordinated across processes.
+  Applications own configuration persistence and filesystem policy.
+  See [Known Issues](KNOWN_ISSUES.md) for retained worker shutdown and task
+  outcome limitations.
+
+### Migration guidance
+- Use `subprocess` instead of Console and
+  `concurrent.futures.ThreadPoolExecutor` instead of the retired optional
+  executor. The task-based Pali pool does not need to be replaced.
+- See [Migrating from 1.x](MIGRATION_2.0.md) for exception, section,
+  fallback, and logging behavior changes.
+
 ## [1.2.0] — pending publication
 
 The final planned 1.x maintenance release focuses on packaging, development
