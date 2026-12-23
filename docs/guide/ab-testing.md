@@ -342,9 +342,10 @@ params.add_param(
 
 Registered parameters can supply typed fallbacks for
 [`ConfigManager.get_param()`](configuration.md#configuration-with-parameters).
-INI values, including inherited `DEFAULT` values, take precedence, but a
-registered variant is still selected eagerly on every lookup, even when
-overridden. Read once and pass the selected value to the work that needs it.
+INI values, including inherited `DEFAULT` values, take precedence without
+consuming a variant. A variant is selected only when the requested option
+is missing from the effective configuration. If multiple operations need
+the same selected value, read it once and pass it to those operations.
 
 # Define parameters (usually at startup)
 params.add_param(

@@ -72,6 +72,26 @@ metadata excludes Python versions below 3.10. If you cannot upgrade yet,
 keep your existing tested 1.x version pinned; do not assume 1.x supports
 every older runtime.
 
+## ConfigManager corrections
+
+- Missing required files now raise `FileNotFoundError` instead of
+  `AssertionError`. Constructor initialization also surfaces I/O errors
+  instead of silently accepting unreadable files. Use `required=False` for
+  an optional path, or omit the path in optional mode for an in-memory parser.
+  Pass `None` rather than an empty path to select the default required file.
+- `set_section("DEFAULT")` now works. An unknown section raises
+  `configparser.NoSectionError` instead of `AssertionError`, including under
+  optimized Python.
+- An explicitly empty `param_vals={}` is now isolated from the global
+  registry. Omit the argument or pass `None` to keep using the global registry.
+- Configured values no longer advance the registered fallback's variant
+  iterator. Actual fallback reads still advance it in round-robin order.
+- `read()` returns the list of successfully read filenames instead of
+  `None`. It still merges rather than replacing the existing configuration.
+  For in-memory managers, a no-argument call returns `[]`.
+
+See the [Configuration Guide](guide/configuration.md) for examples.
+
 ## Assessment disposition
 
 The historical [v1.1.0 assessment](engineering/assessment/README.md) remains
