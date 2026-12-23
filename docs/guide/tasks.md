@@ -25,10 +25,6 @@ assert task.state == Task.NEW
 assert task.result == 42
 ```
 
-# After appending to thread pool and executing:
-print(t.state)  # Task.FINISHED
-```
-
 ## Creating a Custom Task
 
 Every custom task must extend `pali.task.Task` and implement the `_run()` method.

@@ -441,7 +441,7 @@ db_password = os.getenv('DB_PASSWORD')
 
 # Avoid - storing secrets in config files
 # [DATABASE]
-# ```
+```
 
 ### 5. Validate Configuration at Startup
 

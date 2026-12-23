@@ -92,7 +92,7 @@ log.critical("Configuration is invalid")
 
 ## Public API
 
-```python
+```text
 setup_logging(log_dir=None, log_file=None, log_level=logging.INFO, *,
               name=None, console=False, file=True, max_bytes=0,
               backup_count=0, log_format=None, date_format=None)
@@ -369,10 +369,14 @@ log.debug(f"Another value: {y}")
 log = getLogger(__name__)
 
 # Bad
+try:
+    save_user(user_id)
 except Exception as e:
     log.error("Error occurred")
 
 # Good
+try:
+    save_user(user_id)
 except Exception as e:
     log.error(f"Failed to save user {user_id}: {e}")
 ```
