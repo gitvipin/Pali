@@ -1,7 +1,7 @@
 # Migrating from Pali 1.x to 2.0
 
-These are planned changes for Pali 2.0. The development branch still carries
-version 1.2.0 until the separate release version bump.
+Pali 2.0 requires Python 3.10 or later. See the [2.0.0 changelog](CHANGELOG.md#200)
+for a summary of the release.
 
 ## Replace Console with subprocess
 

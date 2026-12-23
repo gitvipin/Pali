@@ -168,6 +168,6 @@ For the retired command runner and executor helper, see the
   not a separate configuration service.
 - **Legacy examples:** [party.py](../../examples/party.py),
   [stock.py](../../examples/stock.py), and [ovftool.py](../../examples/ovftool.py)
-  import the old `src` package and are not runnable as shipped. The stock
-  and OVF scripts also depend on external services or tools. Use the
-  examples above for current imports and patterns.
+  use installed Pali imports. The stock script also requires `requests`
+  and an external data service. The OVF script requires an external tool
+  and is not an example of secure deployment or credential handling.

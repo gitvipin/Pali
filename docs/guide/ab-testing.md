@@ -325,6 +325,9 @@ stored but does not change selection. Supply a nonempty list when enabling
 variants: an empty list raises `StopIteration`. The base value is checked
 against `val_type`; the individual variants are not validated.
 
+```python
+from pali import params
+
 # Even distribution cycles through values sequentially
 params.add_param(
     param='server',
@@ -347,30 +350,17 @@ consuming a variant. A variant is selected only when the requested option
 is missing from the effective configuration. If multiple operations need
 the same selected value, read it once and pass it to those operations.
 
-# Define parameters (usually at startup)
-params.add_param(
-    param='db_host',
-    val='localhost',
-    val_type=str,
-    ab_values=['localhost', 'db-backup'],
-    ab_enabled=True
-)
+```python
+from pali import ConfigManager, Parameter
 
-params.add_param(
-    param='db_port',
-    val=5432,
-    val_type=int,
-    ab_values=[5432, 5433],
-    ab_enabled=True
-)
-
-# Create config manager with parameters
-param_vals = {
-    'db_host': params.get_param('db_host'),
-    'db_port': params.get_param('db_port'),
-}
-
-cfg = ConfigManager(param_vals=param_vals)
+cfg = ConfigManager(required=False, param_vals={
+    "db_port": Parameter("db_port", 5432, int,
+                         ab_values=[5432, 5433], ab_enabled=True),
+})
+cfg.read_string("[database]\ndb_port = 6432\n")
+assert cfg.get_param("db_port", section="database") == 6432  # INI override
+assert cfg.get_param("db_port") == 5432  # First fallback
+assert cfg.get_param("db_port") == 5433  # Next fallback
 ```
 
 ## Best Practices

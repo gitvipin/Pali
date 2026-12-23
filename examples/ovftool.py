@@ -13,9 +13,9 @@ to be picked up.
 import subprocess
 
 
-from src import logger
-from src import task
-from src import worker
+from pali import logger
+from pali import task
+from pali import worker
 
 
 log = logger.getLogger(__name__)
